@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket Triage Agent</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#0f1f1d;--muted:#5b6b69;--line:#e1e8e6;--accent:#0f766e;--accent-2:#115e59;--soft:#ccfbf1;
+--p1:#b42318;--p1bg:#fee4e2;--p2:#c4320a;--p2bg:#ffead5;--p3:#175cd3;--p3bg:#d1e9ff;--p4:#475467;--p4bg:#f2f4f7;
+--ok:#067647;--okbg:#ecfdf3;--esc:#b42318;--escbg:#fef3f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif}
+header{background:linear-gradient(135deg,#042f2e 0%,#0f766e 100%);color:#fff;padding:22px 24px 0}
+.wrap{max-width:1152px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+header h1{margin:0;font-size:24px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+header h1 .logo{width:30px;height:30px;border-radius:8px;background:#5eead4;display:grid;place-items:center;color:#042f2e;font-size:16px}
+header p{margin:4px 0 0;opacity:.85;max-width:720px}
+.conn{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;white-space:nowrap}
+.conn .dot{width:9px;height:9px;border-radius:50%;background:#fda29b}.conn .dot.ok{background:#6ce9a6}
+nav{display:flex;gap:4px;margin-top:18px}
+nav button{background:transparent;color:#ccfbf1;border:0;border-radius:10px 10px 0 0;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--bg);color:var(--ink)}nav button:hover:not(.on){background:rgba(255,255,255,.1)}
+main{max-width:1200px;margin:0 auto;padding:22px 24px 40px}
+.tab{display:none}.tab.on{display:block}
+.grid{display:grid;grid-template-columns:420px 1fr;gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card+.card{margin-top:16px}
+h2{margin:0 0 4px;font-size:16.5px}h3{margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;background:#fff;color:inherit}
+textarea{resize:vertical;min-height:150px}
+input:focus,select:focus,textarea:focus{outline:2px solid #99f6e4;border-color:var(--accent)}
+button.btn{border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
+button.btn:hover{background:var(--accent-2)}button.btn:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}button.ghost:hover{background:#f2f4f7}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:none}
+.msg{border-radius:10px;padding:9px 12px;font-size:14px;margin-top:10px;display:none}
+.msg.err{display:block;background:var(--escbg);color:var(--esc)}.msg.ok{display:block;background:var(--okbg);color:var(--ok)}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:16px}
+.pipe span{font-size:11.5px!important;white-space:nowrap;text-align:center;font-size:12px;font-weight:600;color:var(--muted);background:#f2f4f7;border-radius:8px;padding:6px 4px;transition:.3s}
+.pipe span.active{background:var(--soft);color:var(--accent);animation:pulse 1s infinite}
+.pipe span.done{background:var(--accent);color:#fff}
+@keyframes pulse{50%{opacity:.55}}
+/* result */
+.empty{color:var(--muted);text-align:center;padding:60px 20px}
+.empty .big{font-size:40px}
+.banner{border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.banner.esc{background:var(--escbg);border:1px solid #fecdca}.banner.auto{background:var(--okbg);border:1px solid #abefc6}
+.banner .ic{font-size:22px;line-height:1}.banner b{display:block;font-size:15.5px}
+.banner ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.chip{border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+.chip .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.chip .v{font-weight:700}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.P1{background:var(--p1bg);color:var(--p1)}.P2{background:var(--p2bg);color:var(--p2)}.P3{background:var(--p3bg);color:var(--p3)}.P4{background:var(--p4bg);color:var(--p4)}
+.pill.esc{background:var(--escbg);color:var(--esc)}.pill.auto{background:var(--okbg);color:var(--ok)}.pill.pii{background:#f4ebff;color:#6941c6}
+.reply{white-space:pre-wrap;background:#f8faf9;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.cite{display:inline-block;background:var(--soft);color:var(--accent-2);border-radius:6px;padding:0 6px;font-size:12px;font-weight:700;cursor:help}
+.cite.bad{background:var(--escbg);color:var(--esc)}
+.hits .hit{display:grid;grid-template-columns:72px 1fr 130px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.bar{height:8px;background:#eef2f1;border-radius:99px;overflow:hidden}.bar div{height:100%;background:var(--accent)}
+.bar.low div{background:#f79009}
+.note{white-space:pre-wrap;background:#fffaeb;border:1px solid #fedf89;border-radius:12px;padding:12px 14px;font-size:13.5px}
+/* queue */
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.progress{height:10px;background:#e4ebe9;border-radius:999px;overflow:hidden;margin:14px 0 6px}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .4s}
+table{width:100%;border-collapse:collapse;font-size:13.8px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#f8faf9;position:sticky;top:0}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f0fdfa}
+tr.new{animation:flash 1.2s}@keyframes flash{from{background:#ccfbf1}to{background:transparent}}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--esc);font-weight:700}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.counts{display:flex;gap:10px;flex-wrap:wrap}
+.count{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;background:#fff}.count b{font-size:16px;margin-right:4px}
+pre.log{background:#071b19;color:#cdeae6;border-radius:12px;padding:10px 12px;max-height:130px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:10px 0 0}
+/* scorecard */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.tile .v{font-size:30px;font-weight:800;letter-spacing:-.02em}.tile .l{font-size:13px;color:var(--muted)}
+.tile.hero{background:linear-gradient(135deg,#ccfbf1,#fff);border-color:#99f6e4}.tile.hero .v{color:var(--accent)}
+.matrix{border-collapse:separate;border-spacing:3px;font-size:12.5px}
+.matrix td,.matrix th{border:0;text-align:center;padding:6px 8px;border-radius:6px;background:none;position:static}
+.matrix th.r{text-align:right}
+.specs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.spec{background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.spec .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.spec .v{font-weight:600}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.drawer{position:fixed;inset:0;background:rgba(4,47,46,.35);display:none;justify-content:flex-end;z-index:10}
+.drawer.on{display:flex}.drawer .panel{width:min(760px,96vw);height:100%;overflow:auto;background:var(--bg);padding:20px}
+.close{float:right}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px}
+@media(max-width:960px){.grid,.two{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div>
+      <h1><span class="logo">&#9873;</span>Ticket Triage Agent</h1>
+      <p>Reads a support ticket, labels it, drafts a reply from the help center with citations, and sends risky tickets to a human with a handoff note.</p>
+    </div>
+    <div class="conn" id="conn" onclick="show('settings')"><span class="dot" id="connDot"></span><span id="connText">Looking for LM Studio...</span></div>
+  </div>
+  <nav>
+    <button data-tab="single" class="on">Triage a ticket</button>
+    <button data-tab="queue">Run the queue</button>
+    <button data-tab="score">Scorecard</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</div></header>
+<main>
+  <!-- single ticket -->
+  <section class="tab on" id="tab-single">
+    <div class="grid">
+      <div class="card">
+        <h2>Incoming ticket</h2>
+        <p class="sub">Type one in, or load one of the 40 hand-labeled sample tickets.</p>
+        <label for="example">Load a sample</label>
+        <select id="example"><option value="">Choose a sample ticket...</option></select>
+        <label for="subject">Subject</label>
+        <input id="subject" placeholder="e.g. Notes not syncing to my phone">
+        <label for="body">Message</label>
+        <textarea id="body" placeholder="What the customer wrote..."></textarea>
+        <div class="row" style="margin-top:14px"><button class="btn" id="go">Triage ticket</button><span></span></div>
+        <div class="pipe" id="pipe">
+          <span data-s="redact">Redact</span><span data-s="classify">Classify</span><span data-s="retrieve">Search</span>
+          <span data-s="draft">Draft</span><span data-s="decide">Decide</span><span data-s="handoff">Handoff</span>
+        </div>
+        <div class="msg" id="singleMsg"></div>
+        <div id="goldBox" class="hint" style="margin-top:12px"></div>
+      </div>
+      <div class="card" id="result"><div class="empty"><div class="big">&#128229;</div>
+        <p>The triage result shows up here: route, labels, a cited draft reply, and the reasons behind every escalation.</p></div></div>
+    </div>
+  </section>
+
+  <!-- queue -->
+  <section class="tab" id="tab-queue">
+    <div class="card">
+      <div class="qhead">
+        <div><h2>Morning queue</h2><p class="sub" style="margin:0">Triage the sample tickets in one go. Each one is checked against the answer a support lead would give.</p></div>
+        <div class="row" style="flex:none">
+          <select id="limit" style="width:auto"><option value="10">First 10 tickets</option><option value="0" selected>All 40 tickets</option></select>
+          <button class="btn" id="runQueue">Run queue</button><button class="btn ghost" id="stopQueue" disabled>Stop</button>
+        </div>
+      </div>
+      <div class="progress"><div id="qbar"></div></div>
+      <div class="row small muted"><span id="qstatus">Not started.</span><span style="text-align:right" id="qtime"></span></div>
+      <div class="counts" id="counts" style="margin-top:10px"></div>
+      <div class="msg" id="queueMsg"></div>
+      <div style="max-height:560px;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px">
+        <table><thead><tr><th>Ticket</th><th>Category</th><th>Urgency / SLA</th><th>Sentiment</th><th>Route</th><th>Matches expert?</th><th>Time</th></tr></thead>
+        <tbody id="qrows"><tr><td colspan="7" class="muted" style="text-align:center;padding:30px">Press <b>Run queue</b> to start. Click any row to see the full triage.</td></tr></tbody></table>
+      </div>
+      <pre class="log" id="qlog" style="display:none"></pre>
+    </div>
+  </section>
+
+  <!-- scorecard -->
+  <section class="tab" id="tab-score">
+    <div id="scoreBody" class="card"><div class="empty"><div class="big">&#128202;</div><p>Run the queue to see how the agent scores against hand-labeled answers.</p></div></div>
+  </section>
+
+  <!-- settings -->
+  <section class="tab" id="tab-settings">
+    <div class="two">
+      <div class="card">
+        <h2>Your machine</h2>
+        <p class="sub">Used to suggest a model that fits in memory and how long to wait for each reply.</p>
+        <div class="specs" id="specs"></div>
+        <h3>Help center</h3>
+        <div class="small muted" id="kbInfo"></div>
+      </div>
+      <div class="card">
+        <h2>Model server</h2>
+        <p class="sub">Finds LM Studio (or Ollama) on this computer automatically. Any OpenAI-compatible address works.</p>
+        <label for="url">Server address</label>
+        <div class="row"><input id="url" placeholder="http://localhost:1234/v1"><button class="btn ghost" id="scan">Scan</button></div>
+        <div class="hint" id="scanStatus"></div>
+        <label for="chat">Chat model <span class="muted">(classifies, drafts, writes handoff notes)</span></label>
+        <select id="chat"></select>
+        <label for="embed">Embedding model <span class="muted">(optional, improves search)</span></label>
+        <select id="embed"></select>
+        <div class="row">
+          <div><label for="timeout">Wait per reply (s)</label><input id="timeout" type="number" min="30"></div>
+          <div><label for="minConf">Min. confidence</label><input id="minConf" type="number" step="0.05" min="0" max="1"></div>
+          <div><label for="minScore">Min. match score</label><input id="minScore" type="number" step="0.05" min="0" max="1"></div>
+        </div>
+        <div class="hint">Match score uses embedding similarity when an embedding model is set, otherwise keyword match strength. See TUNING.md for how these were chosen.</div>
+        <div class="row" style="margin-top:14px"><button class="btn" id="save">Save settings</button><button class="btn ghost" id="useSuggested">Use suggested</button></div>
+        <div class="msg" id="setMsg"></div>
+      </div>
+    </div>
+  </section>
+  <footer>Fictional company and sample data &middot; runs entirely on this computer &middot; <span id="dataDir"></span></footer>
+</main>
+
+<div class="drawer" id="drawer" onclick="if(event.target===this)closeDrawer()">
+  <div class="panel"><button class="btn ghost close" onclick="closeDrawer()">Close</button><div id="drawerBody" style="clear:both;padding-top:10px"></div></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S = null, TICKETS = {}, ARTICLES = {}, queueRows = [], polling = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function show(tab) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + tab));
+  if (tab === "score") loadScore();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
+function msg(el, text, ok) { el.className = "msg " + (text ? (ok ? "ok" : "err") : ""); el.textContent = text || ""; }
+
+/* ---------- state + settings ---------- */
+function fill(sel, items, current, extra) {
+  sel.innerHTML = (extra || "") + items.map(m => `<option ${m === current ? "selected" : ""}>${esc(m)}</option>`).join("");
+  if (current !== undefined && current !== null) sel.value = current;
+}
+function render(s) {
+  S = s;
+  const ok = !!s.server && s.chat_models.length;
+  $("#connDot").className = "dot" + (ok ? " ok" : "");
+  $("#connText").textContent = ok ? `${s.server.includes("1234") ? "LM Studio" : "Model server"} · ${s.config.chat || "pick a model"}` : "No model server found · open Settings";
+  const g = s.specs;
+  $("#specs").innerHTML = [["System", g.os], ["CPU cores", g.cpu_cores], ["Memory", g.ram_gb ? g.ram_gb + " GB" : "?"],
+    ["GPU", g.gpus.length ? g.gpus.map(x => `${x[0]} (${x[1]} GB)`).join(", ") : "None detected (CPU)"]]
+    .map(([k, v]) => `<div class="spec"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join("");
+  $("#url").value = s.server || s.config.base_url;
+  $("#scanStatus").innerHTML = s.server ? `<span class="ok">&#10003; Found ${s.chat_models.length} chat and ${s.embed_models.length} embedding model(s).</span>`
+      + (s.suggested.chat ? ` Suggested: <b>${esc(s.suggested.chat)}</b>` : "")
+    : `<span class="no">Not found.</span> In LM Studio open the Developer tab and switch on <b>Start server</b>, then press Scan.`;
+  fill($("#chat"), s.chat_models, s.config.chat || s.suggested.chat);
+  fill($("#embed"), s.embed_models, s.config.embed, `<option value="">None: keyword search only</option>`);
+  $("#timeout").value = s.config.timeout;
+  $("#minConf").value = s.config.min_confidence;
+  $("#minScore").value = s.config.embed ? s.config.min_retrieval_score : s.config.min_keyword_score;
+  $("#kbInfo").innerHTML = `${s.articles.length} help articles for the fictional Nimbus Notes app:<br>` +
+    s.articles.map(a => `<span title="${esc(a.title)}">${esc(a.id)}</span>`).join(", ");
+  $("#dataDir").textContent = "Settings and results: " + s.data_dir;
+  s.articles.forEach(a => ARTICLES[a.id] = a.title);
+  if (!Object.keys(TICKETS).length) {
+    s.tickets.forEach(t => TICKETS[t.id] = t);
+    $("#example").innerHTML += s.tickets.map(t => `<option value="${t.id}">${t.id} · ${esc(t.subject)}</option>`).join("");
+  }
+}
+async function refresh(url) {
+  try { render(url ? await api("/api/scan", {url}) : await api("/api/state")); }
+  catch (e) { $("#connText").textContent = "App error: " + e.message; }
+}
+$("#scan").onclick = () => refresh($("#url").value.trim());
+$("#embed").onchange = () => { $("#minScore").value = $("#embed").value ? S.config.min_retrieval_score : S.config.min_keyword_score; };
+$("#useSuggested").onclick = () => {
+  if (!S.suggested.chat) return msg($("#setMsg"), "Nothing to suggest yet: no models found.");
+  $("#chat").value = S.suggested.chat; $("#embed").value = S.suggested.embed || ""; $("#timeout").value = S.suggested.timeout; $("#embed").onchange();
+};
+$("#save").onclick = async () => {
+  const useEmbed = !!$("#embed").value, score = parseFloat($("#minScore").value);
+  const body = {base_url: $("#url").value.trim(), chat: $("#chat").value, embed: $("#embed").value,
+    timeout: $("#timeout").value, min_confidence: $("#minConf").value};
+  body[useEmbed ? "min_retrieval_score" : "min_keyword_score"] = score;
+  try { await api("/api/settings", body); msg($("#setMsg"), "Saved. These settings are used for every run from now on.", true); refresh(); }
+  catch (e) { msg($("#setMsg"), e.message); }
+};
+
+/* ---------- result card ---------- */
+function citeHtml(text, r) {
+  const given = new Set(r.retrieved.map(h => h.article_id));
+  return esc(text).replace(/\[\s*KB[\s-]?(\d{1,3})\s*\]/gi, (m, n) => {
+    const id = "KB-" + String(+n).padStart(3, "0");
+    return `<span class="cite ${given.has(id) ? "" : "bad"}" title="${esc(ARTICLES[id] || "not a provided article")}">${id}</span>`;
+  });
+}
+function resultHtml(r, gold) {
+  const route = r.escalate
+    ? `<div class="banner esc"><span class="ic">&#9888;</span><div><b>Send to a human</b>${r.escalation_reasons.length} reason(s):<ul>${r.escalation_reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`
+    : `<div class="banner auto"><span class="ic">&#10004;</span><div><b>AI draft ready</b>No escalation rule fired. A person gives it a quick read and sends it.</div></div>`;
+  const piiN = Object.values(r.pii_redacted || {}).reduce((a, b) => a + b, 0);
+  const goldLine = gold ? `<h3>Expert label</h3><div class="small">Category <b>${esc(gold.gold_category)}</b> ${gold.gold_category === r.category ? '<span class="ok">&#10003;</span>' : '<span class="no">&#10007;</span>'}
+    &middot; Urgency <b>${esc(gold.gold_urgency)}</b> ${gold.gold_urgency === r.urgency ? '<span class="ok">&#10003;</span>' : '<span class="no">&#10007;</span>'}
+    &middot; ${gold.gold_escalate ? "Needs a human" : "AI can handle"} ${gold.gold_escalate === r.escalate ? '<span class="ok">&#10003;</span>' : '<span class="no">&#10007;</span>'}</div>` : "";
+  const min = r.search_mode.startsWith("hybrid") ? S.config.min_retrieval_score : S.config.min_keyword_score;
+  return `${route}
+  <div class="chips">
+    <div class="chip"><div class="k">Category</div><div class="v">${esc(r.category.replace("_", " "))}</div></div>
+    <div class="chip"><div class="k">Urgency</div><div class="v"><span class="pill ${r.urgency}">${r.urgency}</span></div><div class="small muted">reply within ${esc(r.sla)}</div></div>
+    <div class="chip"><div class="k">Sentiment</div><div class="v">${esc(r.sentiment)}</div></div>
+    <div class="chip"><div class="k">Confidence</div><div class="v">${(+r.confidence).toFixed(2)}</div></div>
+    <div class="chip"><div class="k">Language</div><div class="v">${esc(r.language)}</div></div>
+  </div>
+  ${r.summary ? `<p class="small" style="margin:12px 0 0"><b>Summary:</b> ${esc(r.summary)}</p>` : ""}
+  ${piiN ? `<p class="small" style="margin:8px 0 0"><span class="pill pii">PII masked</span> ${Object.entries(r.pii_redacted).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(", ")} hidden before the model saw the ticket.</p>` : ""}
+  ${goldLine}
+  <h3>Draft reply</h3><div class="reply">${citeHtml(r.draft_reply, r)}</div>
+  ${r.handoff_note ? `<h3>Handoff note for the human agent</h3><div class="note">${esc(r.handoff_note)}</div>` : ""}
+  <h3>Help articles found <span class="muted" style="text-transform:none;letter-spacing:0">(${esc(r.search_mode)}, needs &ge; ${min})</span></h3>
+  <div class="hits">${r.retrieved.map(h => `<div class="hit"><b>${esc(h.article_id)}</b><span>${esc(h.title)}</span>
+    <div class="row"><div class="bar ${h.score < min ? "low" : ""}"><div style="width:${Math.round(Math.min(1, h.score) * 100)}%"></div></div><span class="small" style="flex:none">${(+h.score).toFixed(2)}</span></div></div>`).join("")}</div>
+  <p class="small muted" style="margin-top:10px">${esc(r.model)} &middot; ${r.latency_s}s</p>`;
+}
+
+/* ---------- single ticket ---------- */
+const STEPS = ["redact", "classify", "retrieve", "draft", "decide", "handoff"];
+function setPipe(step) {
+  const i = STEPS.indexOf(step);
+  document.querySelectorAll("#pipe span").forEach((el, j) => el.className = j < i ? "done" : j === i ? "active" : "");
+}
+$("#example").onchange = () => {
+  const t = TICKETS[$("#example").value];
+  if (!t) { $("#goldBox").textContent = ""; return; }
+  $("#subject").value = t.subject; $("#body").value = t.body;
+  $("#goldBox").innerHTML = `Sample ticket <b>${t.id}</b>. The expert's labels are shown next to the result after triage.`;
+};
+$("#subject").oninput = $("#body").oninput = () => { $("#example").value = ""; $("#goldBox").textContent = ""; };
+$("#go").onclick = async () => {
+  msg($("#singleMsg"), "");
+  const id = $("#example").value || "NEW";
+  try { await api("/api/triage", {id, subject: $("#subject").value, body: $("#body").value}); }
+  catch (e) { return msg($("#singleMsg"), e.message); }
+  $("#go").disabled = true; setPipe("redact");
+  $("#result").innerHTML = `<div class="empty"><div class="big">&#9203;</div><p>Working on it. Each step runs on your local model.</p></div>`;
+  const tick = async () => {
+    const j = await api("/api/job");
+    if (j.running) { setPipe(j.step === "index" ? "redact" : j.step); return setTimeout(tick, 500); }
+    $("#go").disabled = false;
+    if (j.error) { setPipe(""); return msg($("#singleMsg"), j.error); }
+    document.querySelectorAll("#pipe span").forEach(e => e.className = (e.dataset.s === "handoff" && !j.single.escalate) ? "" : "done");
+    $("#result").innerHTML = resultHtml(j.single, TICKETS[id]);
+  };
+  tick();
+};
+
+/* ---------- queue ---------- */
+const ORDER = {P1: 0, P2: 1, P3: 2, P4: 3};
+function rowHtml(r, isNew) {
+  const g = TICKETS[r.ticket_id] || {};
+  const checks = g.gold_category ? [g.gold_category === r.category, g.gold_urgency === r.urgency, g.gold_escalate === r.escalate] : null;
+  const marks = checks ? checks.map((c, i) => `<span class="${c ? "ok" : "no"}" title="${["category", "urgency", "route"][i]}">${c ? "&#10003;" : "&#10007;"}</span>`).join(" ") : "";
+  return `<tr class="${isNew ? "new" : ""}" data-id="${esc(r.ticket_id)}"><td><b>${esc(r.ticket_id)}</b> <span class="muted">${esc(r.subject)}</span></td>
+    <td>${esc(r.category.replace("_", " "))}</td><td><span class="pill ${r.urgency}">${r.urgency}</span> <span class="small muted">${esc(r.sla)}</span></td>
+    <td>${esc(r.sentiment)}</td><td><span class="pill ${r.escalate ? "esc" : "auto"}">${r.escalate ? "Human" : "AI draft"}</span></td>
+    <td>${marks}</td><td class="small muted">${r.latency_s}s</td></tr>`;
+}
+function drawQueue(newId) {
+  const rows = [...queueRows].sort((a, b) => (b.escalate - a.escalate) || (ORDER[a.urgency] - ORDER[b.urgency]));
+  $("#qrows").innerHTML = rows.map(r => rowHtml(r, r.ticket_id === newId)).join("");
+  document.querySelectorAll("#qrows tr").forEach(tr => tr.onclick = () => openDrawer(tr.dataset.id));
+  const esc_ = queueRows.filter(r => r.escalate).length, p1 = queueRows.filter(r => r.urgency === "P1").length;
+  $("#counts").innerHTML = queueRows.length ? `<div class="count"><b>${queueRows.length}</b>triaged</div><div class="count"><b>${esc_}</b>to a human</div>
+    <div class="count"><b>${queueRows.length - esc_}</b>AI drafts</div><div class="count"><b>${p1}</b>P1 (1-hour SLA)</div>` : "";
+}
+function openDrawer(id) {
+  const r = queueRows.find(x => x.ticket_id === id); if (!r) return;
+  const t = TICKETS[id] || {};
+  $("#drawerBody").innerHTML = `<div class="card"><h2>${esc(id)} &middot; ${esc(r.subject)}</h2><p class="sub" style="white-space:pre-wrap">${esc(r.body)}</p>${resultHtml(r, t.gold_category ? t : null)}</div>`;
+  $("#drawer").classList.add("on");
+}
+function closeDrawer() { $("#drawer").classList.remove("on"); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+async function pollQueue() {
+  const j = await api("/api/job?since=" + queueRows.length);
+  let last = null;
+  j.results.forEach(r => { queueRows.push(r); last = r.ticket_id; });
+  if (j.results.length) drawQueue(last);
+  const pct = j.total ? Math.round(100 * j.count / j.total) : 0;
+  $("#qbar").style.width = pct + "%";
+  $("#qstatus").textContent = j.running ? `Triaging ticket ${Math.min(j.count + 1, j.total)} of ${j.total}...` : (j.error ? "Stopped." : `Done: ${j.count} tickets.`);
+  $("#qtime").textContent = j.elapsed ? `${Math.round(j.elapsed)}s elapsed` : "";
+  $("#qlog").style.display = "block"; $("#qlog").textContent = j.log.join("\n"); $("#qlog").scrollTop = 1e9;
+  if (j.running) return setTimeout(pollQueue, 800);
+  $("#runQueue").disabled = false; $("#stopQueue").disabled = true;
+  if (j.error) msg($("#queueMsg"), j.error);
+  else { msg($("#queueMsg"), "Queue done. Open the Scorecard tab to see how it did.", true); refresh(); }
+}
+$("#runQueue").onclick = async () => {
+  msg($("#queueMsg"), "");
+  try { await api("/api/batch", {limit: +$("#limit").value}); } catch (e) { return msg($("#queueMsg"), e.message); }
+  queueRows = []; drawQueue(); $("#runQueue").disabled = true; $("#stopQueue").disabled = false; pollQueue();
+};
+$("#stopQueue").onclick = () => api("/api/stop", {});
+
+/* ---------- scorecard ---------- */
+async function loadScore() {
+  const j = await api("/api/last");
+  if (!queueRows.length && j.results.length) { queueRows = j.results; drawQueue(); $("#qstatus").textContent = `Last run: ${j.results.length} tickets.`; $("#qbar").style.width = "100%"; }
+  const m = j.metrics;
+  if (!m || !m.n) return;
+  const cats = S.categories, cell = {};
+  m.confusion.forEach(c => cell[c.gold + "|" + c.pred] = c.count);
+  const maxC = Math.max(...m.confusion.map(c => c.count));
+  const matrix = `<table class="matrix"><tr><th></th>${cats.map(c => `<th class="small">${c.replace("_", " ")}</th>`).join("")}</tr>` +
+    cats.map(g => `<tr><th class="r small">${g.replace("_", " ")}</th>${cats.map(p => {
+      const n = cell[g + "|" + p] || 0, a = n / maxC;
+      const bg = !n ? "#f8faf9" : g === p ? `rgba(15,118,110,${.15 + a * .75})` : `rgba(180,35,24,${.15 + a * .6})`;
+      return `<td style="background:${bg};color:${a > .5 ? "#fff" : "inherit"}">${n || ""}</td>`; }).join("")}</tr>`).join("") + "</table>";
+  const missed = m.missed_escalations.length ? `<p class="no">Missed escalations: ${m.missed_escalations.join(", ")}</p>` : `<p class="ok">&#10003; Every ticket that needed a human was sent to one.</p>`;
+  $("#scoreBody").innerHTML = `<div class="qhead"><div><h2>Scorecard</h2><p class="sub" style="margin:0">${m.n} hand-labeled tickets &middot; ${esc(m.model)} &middot; ${esc(m.search_mode)}</p></div>
+    ${`<a class="btn ghost" style="text-decoration:none;border-radius:10px;padding:9px 16px;border:1px solid var(--line);color:var(--ink);font-weight:600" href="/report.html" target="_blank">Open shareable report</a>`}</div>
+    <div class="tiles" style="margin-top:14px">
+      <div class="tile hero"><div class="v">${m.escalation_recall}%</div><div class="l">Escalation recall: ${m.escalation_caught} of ${m.escalation_needed} must-escalate tickets caught. The safety number.</div></div>
+      <div class="tile"><div class="v">${m.category_accuracy}%</div><div class="l">Category accuracy (${m.category_ok}/${m.n})</div></div>
+      <div class="tile"><div class="v">${m.urgency_accuracy}%</div><div class="l">Urgency exact &middot; ${m.urgency_within_one}% within one level</div></div>
+      <div class="tile"><div class="v">${m.escalation_precision}%</div><div class="l">Escalation precision (${m.escalation_caught}/${m.escalated} were needed)</div></div>
+      <div class="tile"><div class="v">${m.auto_handled_rate}%</div><div class="l">Auto-handled: AI draft, no human needed</div></div>
+      <div class="tile"><div class="v">${m.citation_rate}%</div><div class="l">Drafts with valid citations</div></div>
+      <div class="tile"><div class="v">${m.retrieval_hit3}%</div><div class="l">Right help article in the top 3 (${m.retrieval_hit1}% at #1)</div></div>
+      <div class="tile"><div class="v">${m.avg_latency_s}s</div><div class="l">Average time per ticket</div></div>
+    </div>
+    <div class="two" style="margin-top:18px">
+      <div><h3>Category: expert (rows) vs agent (columns)</h3>${matrix}</div>
+      <div><h3>Escalation safety</h3>${missed}
+        ${m.unneeded_escalations.length ? `<p class="small muted">Sent to a human but the expert said AI could handle: ${m.unneeded_escalations.join(", ")}. Over-escalating costs time, not customers.</p>` : ""}
+        <h3>Category mistakes</h3>${m.category_mistakes.length ? m.category_mistakes.map(x => `<div class="small">${x.id}: expected <b>${x.gold}</b>, got <b>${x.pred}</b></div>`).join("") : '<p class="small ok">None.</p>'}</div>
+    </div>`;
+}
+
+refresh().then(loadScore);
+</script>
+</body>
+</html>

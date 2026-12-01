@@ -1,0 +1,57 @@
+name: build portable apps
+# Builds the Windows .exe and Linux AppImage, checks each one starts (the AppImage also
+# inside an Arch Linux container), and when a GitHub release is published attaches both to it.
+# Files go straight to the release, so no Actions artifact storage is used.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python packaging/build.py
+      - name: Smoke test the .exe
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/TicketTriage.exe -ArgumentList "--no-browser","--port","8811" -PassThru `
+               -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep 2
+            try { $r = Invoke-WebRequest http://127.0.0.1:8811/api/state -UseBasicParsing; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+            if ($p.HasExited) { break }
+          }
+          Get-Content out.txt, err.txt -ErrorAction SilentlyContinue
+          if (-not $ok) { Write-Error "app did not start"; exit 1 }
+          Invoke-WebRequest http://127.0.0.1:8811/api/quit -Method POST -Body "{}" -UseBasicParsing | Out-Null
+      - if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with: { files: dist/TicketTriage.exe }
+
+  linux:
+    runs-on: ubuntu-22.04   # older glibc, so the AppImage also runs on newer distros like Arch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python packaging/build.py && bash packaging/appimage.sh
+      - name: Smoke test the AppImage
+        run: bash packaging/smoke_test.sh dist/TicketTriage-x86_64.AppImage
+      - name: Smoke test the AppImage on Arch Linux
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w archlinux:latest \
+            bash -c "pacman -Syu --noconfirm curl >/dev/null && bash packaging/smoke_test.sh dist/TicketTriage-x86_64.AppImage"
+      - if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with: { files: dist/TicketTriage-x86_64.AppImage }

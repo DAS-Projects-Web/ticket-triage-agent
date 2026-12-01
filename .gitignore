@@ -1,0 +1,10 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+results/scratch*/
+build/
+dist/
+*.spec
+data/index.json
+results/
