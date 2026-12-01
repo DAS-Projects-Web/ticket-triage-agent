@@ -8,7 +8,8 @@
   combine ranked lists without having to compare their raw scores.
 
 Each hit carries a `score` used for the "is anything relevant?" gate: cosine similarity when
-embeddings are on, otherwise a 0-1 keyword match strength (squashed BM25).
+embeddings are on, otherwise a 0-1 keyword score: squashed BM25 (default, suits long tickets) or
+query coverage (metric="coverage", suits short questions).
 """
 import math
 import re
@@ -43,8 +44,15 @@ def stem(w):
     return w
 
 
+UNITS = {"a": "a", "amp": "a", "amps": "a", "ampere": "a", "v": "v", "volt": "v", "volts": "v", "w": "w",
+         "watt": "w", "watts": "w", "kw": "kw", "kwh": "kwh", "ghz": "ghz", "hz": "hz", "cm": "cm", "mm": "mm"}
+_UNIT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(" + "|".join(sorted(UNITS, key=len, reverse=True)) + r")\b")
+
+
 def tokenize(text):
-    words = re.findall(r"[a-z0-9]+", text.lower().replace("'", ""))
+    # "20 A", "20 amp" and "20A" all become one token "20a"; "5 GHz" and "5ghz" become "5ghz".
+    text = _UNIT_RE.sub(lambda m: m.group(1) + UNITS[m.group(2)], text.lower())
+    words = re.findall(r"[a-z0-9]+", text.replace("'", ""))
     out = []
     for w in words:
         if w in STOPWORDS or len(w) < 2:
@@ -78,6 +86,15 @@ class KeywordIndex:
             out.append(s)
         return out
 
+    def coverage(self, query, i):
+        """0-1: share of the query's word weight (idf) that document i contains. Words the documents
+        never use count as rare, so an off-topic question scores low. Good for short questions."""
+        q = set(tokenize(query))
+        if not q:
+            return 0.0
+        total = sum(self.idf.get(w, self.max_idf) for w in q)
+        return sum(self.idf[w] for w in q if w in self.docs[i]) / total
+
     @staticmethod
     def strength(bm25_score, half=6.0):
         """Squash a raw BM25 score into 0-1 ("keyword match strength"). A score of `half` maps to 0.5.
@@ -91,7 +108,7 @@ def cosine(a, b):
     return dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)) + 1e-9)
 
 
-def hybrid_search(query, chunks, keyword_index, query_vector=None, k=3, rrf_k=60):
+def hybrid_search(query, chunks, keyword_index, query_vector=None, k=3, rrf_k=60, metric="bm25"):
     """Return the top-k chunks (dicts, without vectors) with `score`, `keyword_score`, `semantic_score`."""
     kw = keyword_index.scores(query)
     kw_rank = sorted(range(len(chunks)), key=lambda i: kw[i], reverse=True)
@@ -108,7 +125,8 @@ def hybrid_search(query, chunks, keyword_index, query_vector=None, k=3, rrf_k=60
     hits = []
     for i in order[:k]:
         hit = {key: v for key, v in chunks[i].items() if key != "vector"}
-        hit["keyword_score"] = round(keyword_index.strength(kw[i]), 3)
+        kscore = keyword_index.coverage(query, i) if metric == "coverage" else keyword_index.strength(kw[i])
+        hit["keyword_score"] = round(kscore, 3)
         hit["semantic_score"] = round(sem[i], 3) if sem else None
         hit["score"] = hit["semantic_score"] if sem else hit["keyword_score"]
         hits.append(hit)
