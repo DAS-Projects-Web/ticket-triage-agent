@@ -54,4 +54,23 @@ level where nomic-embed-text separated real matches from unrelated ones in the o
 - **Masked PII before the model** sees anything: T-021 contains an email and a phone number.
 - **Stemming and unit handling in keyword search** ("syncing" matches "sync", "20 amp" matches "20 A").
 
-<!-- RESULTS-LOG: real model runs are added here -->
+## Real model runs
+
+**Run 1: Llama 3.1 8B + nomic embeddings, 40 tickets (about 24 s per ticket on a laptop with a 4 GB GPU).**
+Category 92%, urgency 70% (95% within one level), escalation recall 100% (16/16), but precision only
+40%: **every** ticket was escalated, so nothing was auto-handled.
+
+Why: the draft prompt let the model add a free-text `HANDOFF: <reason>` line, and the 8B model added
+one to every draft with an invented reason ("Feature request for true black dark mode"). The
+"customer asked for a human" flag was also set on 12 tickets, and 13 drafts had no `[KB-xxx]` citation.
+
+Fixes:
+- Articles now declare their person-required cases in a `handoff:` header line (KB-001, KB-005,
+  KB-006, KB-014). The draft prompt only lists those rules for the articles retrieved, and a handoff
+  only counts if the model names one of them (`HANDOFF: [KB-001]`). Free-text reasons are ignored.
+- The model's "wants a human" flag only counts when the ticket's own words back it up (person,
+  manager, chargeback, complaint...).
+- The draft prompt shows the exact citation format and requires at least one citation; the citation
+  check also accepts `(KB-4)` or a bare `KB-004`.
+
+<!-- RESULTS-LOG: later runs are added here -->

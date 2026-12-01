@@ -1,5 +1,6 @@
 id: KB-006
 title: Unrecognized logins or charges
+handoff: unrecognized logins or charges must be reviewed by Trust & Safety
 
 If you see logins or charges you don't recognize:
 1. Reset your password right away.

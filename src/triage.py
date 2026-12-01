@@ -37,15 +37,12 @@ TICKET BODY:
 >>>"""
 
 DRAFT_PROMPT = """You are a Nimbus Notes support agent writing a reply to a customer.
-Use ONLY the help articles below. After each fact, cite the article ID in square brackets, like [KB-004].
+Use ONLY the help articles below. After each fact, cite the article ID in square brackets exactly like
+this: [KB-004]. Every reply must cite at least one article.
 If the articles do not answer the question, do not guess: say a teammate will follow up.
 Keep it under 150 words, warm and clear, with numbered steps when there are steps.
 Do not promise refunds, credits, or timelines that are not in the articles.
-
-If the articles say that a person must handle this specific case (for example a billing specialist
-must review it, or support must verify the customer's identity), add one final line, after the reply:
-HANDOFF: <short reason>
-
+{handoff_rules}
 HELP ARTICLES:
 {context}
 
@@ -54,6 +51,14 @@ Subject: {subject}
 {body}
 
 Write only the reply, starting with a greeting."""
+
+HANDOFF_RULES = """
+Some articles name cases that a person must handle:
+{rules}
+Only if the ticket clearly and specifically matches one of these cases, add one final line after the reply:
+HANDOFF: [KB-xxx]
+Otherwise do not add that line. Most tickets do not match.
+"""
 
 HANDOFF_PROMPT = """Write a short internal handoff note for the human agent taking over this ticket.
 Use ONLY facts stated in the ticket. If something is not mentioned, write "not mentioned".
@@ -98,23 +103,37 @@ def classify(subject, body):
 
 
 def draft_reply(subject, body, hits):
-    """Return (reply_text, handoff_reason_or_empty)."""
+    """Return (reply_text, handoff_reason_or_empty).
+
+    The model may only request a handoff by naming an article that has a 'handoff:' rule and that was
+    retrieved for this ticket. Anything else is ignored: in testing, a small model added a made-up
+    HANDOFF line to almost every draft when it was allowed to give free-text reasons.
+    """
     context = "\n\n".join(f"[{h['article_id']}] {h['title']}\n{h['text']}" for h in hits)
-    text = _ask(DRAFT_PROMPT.format(context=context, subject=subject, body=body))
+    rules = {h["article_id"]: h["handoff"] for h in hits if h.get("handoff")}
+    rules_text = HANDOFF_RULES.format(rules="\n".join(f"- [{k}] {v}" for k, v in rules.items())) if rules else ""
+    text = _ask(DRAFT_PROMPT.format(context=context, subject=subject, body=body, handoff_rules=rules_text))
     handoff = ""
-    m = re.search(r"^\W*HANDOFF\W*:?\s*(.*)$", text, flags=re.M | re.I)
+    m = re.search(r"^\W*HANDOFF\W*:?(.*)$", text, flags=re.M | re.I)
     if m:
-        handoff = m.group(1).strip().rstrip(".") or "help article says a person must handle this"
         text = text[: m.start()].rstrip()
+        named = {f"KB-{int(n):03d}" for n in re.findall(r"KB[\s-]?(\d{1,3})", m.group(1), flags=re.I)}
+        valid = [k for k in sorted(named) if k in rules]
+        if valid:
+            handoff = f"{valid[0]}: {rules[valid[0]]}"
     return text, handoff
 
 
 def check_citations(reply, hits):
     """Return (cited_ids, invalid_ids). Invalid = cited an article we never gave the model.
-    Accepts sloppy forms like [KB-4] or [kb 004] and normalizes them to KB-004."""
-    cited = sorted({f"KB-{int(n):03d}" for n in re.findall(r"\[\s*KB[\s-]?(\d{1,3})\s*\]", reply, flags=re.I)})
+    Accepts sloppy forms like [KB-4], (kb 004) or a bare KB-004 and normalizes them to KB-004."""
+    cited = sorted({f"KB-{int(n):03d}" for n in re.findall(r"\bKB[\s-]?(\d{1,3})\b", reply, flags=re.I)})
     allowed = {h["article_id"] for h in hits}
     return cited, [c for c in cited if c not in allowed]
+
+
+HUMAN_CUES = ("person", "human", "manager", "supervisor", "someone", "real agent", "call me", "phone call",
+              "chargeback", "complaint", "bbb", "lawyer", "legal", "sue", "attorney")
 
 
 def decide_escalation(text, triage, hits, min_score, cited, invalid, handoff):
@@ -128,7 +147,9 @@ def decide_escalation(text, triage, hits, min_score, cited, invalid, handoff):
         reasons.append(f"category '{triage['category']}' always goes to a human")
     if triage["urgency"] == "P1":
         reasons.append("P1 urgency")
-    if triage["wants_human"]:
+    # The model's "wants a human" flag only counts when the ticket's own words back it up
+    # (small models set it far too often).
+    if triage["wants_human"] and any(c in low for c in HUMAN_CUES):
         reasons.append("customer asked for a human or threatened a chargeback/complaint")
     if triage["language"] not in config.SUPPORTED_LANGUAGES:
         reasons.append(f"ticket is in '{triage['language']}', route to a speaker of that language")

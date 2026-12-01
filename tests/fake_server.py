@@ -33,8 +33,10 @@ def draft(prompt):
     ids = re.findall(r"^\[(KB-\d{3})\]", prompt, flags=re.M)
     first = ids[0] if ids else "KB-000"
     text = f"Hi there,\n\nThanks for reaching out. Here's what to do [{first}].\n\n1. Follow the steps in the article [{first}].\n\nBest,\nNimbus Support"
-    if "billing specialist" in prompt and ("$3,400" in prompt or "September" in prompt):
-        text += "\nHANDOFF: refund needs billing specialist review"
+    if "HANDOFF: [KB-xxx]" in prompt and ("$3,400" in prompt or "September" in prompt):
+        text += "\nHANDOFF: [KB-001]"
+    else:  # like a small real model: tacks on a made-up handoff reason that must be ignored
+        text += "\nHANDOFF: customer seems to need help"
     return text
 
 

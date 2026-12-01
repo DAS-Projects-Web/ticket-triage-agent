@@ -112,7 +112,10 @@ def test_handoff_line_and_language_rule(env):
     t = next(x for x in TICKETS if x["id"] == "T-013")
     r = triage.triage_ticket(t, kb)
     assert "HANDOFF" not in r["draft_reply"]
-    assert any("requires a person" in x for x in r["escalation_reasons"])
+    assert any("requires a person: KB-001" in x for x in r["escalation_reasons"])
+    r = triage.triage_ticket(next(x for x in TICKETS if x["id"] == "T-001"), kb)
+    assert "HANDOFF" not in r["draft_reply"]
+    assert not any("requires a person" in x for x in r["escalation_reasons"])
     r = triage.triage_ticket(next(x for x in TICKETS if x["id"] == "T-026"), kb)
     assert any("'es'" in x for x in r["escalation_reasons"])
 

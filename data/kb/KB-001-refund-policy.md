@@ -1,5 +1,6 @@
 id: KB-001
 title: Refund policy
+handoff: refund requested more than 14 days after the charge, or a refund over $100
 
 Annual Plus plans can get a full refund if requested within 14 days of the charge. Refunds go back to the original payment method in 5-10 business days.
 
