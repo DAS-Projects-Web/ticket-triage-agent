@@ -40,14 +40,17 @@ def write_report(tickets, results, m, path):
         cat_bad = g.get("gold_category") and g["gold_category"] != r["category"]
         esc_bad = "gold_escalate" in g and g["gold_escalate"] != r["escalate"]
         reasons = "".join(f"<li>{_e(x)}</li>" for x in r["escalation_reasons"])
+        note = (f'<div class="reply"><b>Handoff note</b><br>{_e(r["handoff_note"])}</div>'
+                if r["handoff_note"] else "")
+        gold_cat = f"<br><small>gold: {_e(g.get('gold_category'))}</small>" if cat_bad else ""
         rows.append(f"""<tr><td><b>{_e(r['ticket_id'])}</b><br><small>{_e(r['subject'])}</small></td>
-<td class="{'bad' if cat_bad else ''}">{_e(r['category'])}{f"<br><small>gold: {_e(g['gold_category'])}</small>" if cat_bad else ''}</td>
+<td class="{'bad' if cat_bad else ''}">{_e(r['category'])}{gold_cat}</td>
 <td><span class="pill {r['urgency']}">{r['urgency']}</span><br><small>SLA {_e(r['sla'])}</small></td>
 <td><span class="pill {'esc' if r['escalate'] else 'auto'}">{'Human' if r['escalate'] else 'AI draft'}</span>
 {'<br><small class="bad">disagrees with gold</small>' if esc_bad else ''}</td>
 <td><details><summary>{len(r['escalation_reasons'])} reason(s), {len(r['citations'])} citation(s)</summary>
 <ul>{reasons}</ul><div class="reply">{_e(r['draft_reply'])}</div>
-{f'<div class="reply"><b>Handoff note</b>\n{_e(r["handoff_note"])}</div>' if r['handoff_note'] else ''}</details></td></tr>""")
+{note}</details></td></tr>""")
     tiles = ""
     if m.get("n"):
         tiles = f"""<div class="tiles">
