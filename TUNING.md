@@ -1,0 +1,57 @@
+# Labels and tuning notes
+
+## How the gold labels were decided
+
+The 40 tickets in `data/tickets/sample_tickets.jsonl` carry the answer a support lead would give:
+category, urgency and whether a human must handle it (`gold_escalate`). `gold_article` is the help
+article that answers the ticket, or `null` when none does.
+
+Label rules, so the numbers mean something:
+
+- **Escalate** when: suspected fraud, phishing or account takeover; data loss; the customer asks for a
+  person, threatens a chargeback, complaint or legal action; the help center says a person must act
+  (refunds over $100 or after 14 days, identity verification); no article covers the request
+  (feature requests, legal letters); the ticket isn't in English; a duplicate charge.
+- **Don't escalate** when an article fully covers the fix, even if the customer is blocked (T-004
+  is P2 but the password-reset article solves it).
+- **Urgency:** P1 = security incident, phishing, data loss, outage for many; P2 = blocked or at risk
+  (can't log in, payment failing, double charge, just lost work); P3 = how-to or partial problem;
+  P4 = feature requests and general questions.
+- Feature requests are escalated: there's no article to ground a reply, and product should see them.
+
+Judgment calls are normal. Writing the rules down is what makes disagreements discussable.
+
+## Search and the "no strong match" threshold
+
+Measured with keyword search only (no model needed), on the 31 tickets that have a `gold_article`:
+
+| | Result |
+|---|---|
+| Right article ranked #1 | 25 / 31 |
+| Right article in the top 3 | 31 / 31 |
+
+Keyword match strength of the best article (squashed BM25, 0 to 1):
+
+- Tickets that an article answers: mostly 0.44 to 0.74, with two low ones (T-012 at 0.39, T-034 at 0.37).
+- Tickets no article covers: 0 to 0.52.
+
+The two groups overlap, so no threshold is perfect. `MIN_KEYWORD_SCORE = 0.4` escalates three
+uncovered tickets (T-025, T-026, T-037) and over-escalates two covered ones (T-012, T-034). That
+trade is deliberate: over-escalating costs a few minutes of a person's time; under-escalating
+costs a customer. The other rules catch the uncovered tickets that score above 0.4.
+
+With an embedding model the gate uses cosine similarity instead (`MIN_RETRIEVAL_SCORE = 0.6`, the
+level where nomic-embed-text separated real matches from unrelated ones in the original tests).
+
+## Changes and why
+
+- **Added a "help article requires a person" rule.** Refunds over $100 or after 14 days (T-013,
+  T-039) and lost-email identity checks (T-021) were fully covered by an article, so nothing else
+  fired. The draft step now ends with `HANDOFF: <reason>` when the article says a person must act.
+- **Added a language rule.** T-026 (Spanish) would otherwise get an English draft.
+- **Risk words now match whole words**, and "charged twice", "double charged", "manager" and "BBB"
+  were added after T-025 and T-029.
+- **Masked PII before the model** sees anything: T-021 contains an email and a phone number.
+- **Stemming and unit handling in keyword search** ("syncing" matches "sync", "20 amp" matches "20 A").
+
+<!-- RESULTS-LOG: real model runs are added here -->
