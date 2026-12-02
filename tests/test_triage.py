@@ -155,3 +155,17 @@ def test_app_serves_ui_and_runs_a_ticket(env):
         except OSError:
             pass
         proc.wait(timeout=10)
+
+
+def test_article_handoff_rules_match_the_labeled_cases():
+    import re
+    import kb as kb_mod
+    rules = [(a["id"], a["handoff_if"]) for a in kb_mod.load_articles() if a["handoff_if"]]
+    assert {r[0] for r in rules} == {"KB-001", "KB-005", "KB-006", "KB-014"}
+    hits = {aid: [t["id"] for t in TICKETS if re.search(rx, (t["subject"] + " " + t["body"]).lower())]
+            for aid, rx in rules}
+    assert hits["KB-001"] == ["T-013", "T-039"]          # refunds over $100 or after 14 days
+    assert "T-001" not in hits["KB-001"] and "T-011" not in hits["KB-001"]  # within 14 days: AI can answer
+    assert hits["KB-014"] == ["T-021"] and "T-020" not in hits["KB-014"]   # lost access vs. a normal change
+    for ids in hits.values():
+        assert all(next(t for t in TICKETS if t["id"] == i)["gold_escalate"] for i in ids)

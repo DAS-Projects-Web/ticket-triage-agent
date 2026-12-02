@@ -10,17 +10,18 @@ from retrieval import KeywordIndex, hybrid_search
 
 
 def load_articles(kb_dir=None):
-    """Each article is a .md file that starts with 'id: KB-001' and 'title: ...' lines, plus an optional
-    'handoff: <when a person must take over>' line (the only cases where a draft may request a handoff)."""
+    """Each article is a .md file that starts with 'id: KB-001' and 'title: ...' lines. Articles that say a
+    person must handle some cases add 'handoff: <description>' and 'handoff_if: <regex on the ticket text>'."""
     articles = []
     for path in sorted(Path(kb_dir or config.KB_DIR).glob("*.md")):
         lines = path.read_text(encoding="utf-8").splitlines()
         meta, i = {}, 0
-        while i < len(lines) and re.match(r"^(id|title|handoff):", lines[i]):  # header lines
+        while i < len(lines) and re.match(r"^(id|title|handoff|handoff_if):", lines[i]):  # header lines
             key, value = lines[i].split(":", 1)
             meta[key] = value.strip()
             i += 1
         articles.append({"id": meta["id"], "title": meta["title"], "handoff": meta.get("handoff", ""),
+                         "handoff_if": meta.get("handoff_if", ""),
                          "body": "\n".join(lines[i:]).strip()})
     return articles
 
@@ -35,7 +36,8 @@ def chunk_article(article, max_chars=800):
         current += para + "\n\n"
     if current.strip():
         chunks.append(current.strip())
-    return [{"article_id": article["id"], "title": article["title"], "handoff": article["handoff"], "text": c}
+    return [{"article_id": article["id"], "title": article["title"], "handoff": article["handoff"],
+             "handoff_if": article["handoff_if"], "text": c}
             for c in chunks]
 
 
@@ -64,7 +66,7 @@ class KnowledgeBase:
 
 
 def _fingerprint(chunks, model):
-    return hashlib.sha256((model + json.dumps([[c["text"], c.get("handoff", "")] for c in chunks])).encode()).hexdigest()
+    return hashlib.sha256((model + json.dumps([[c["text"], c.get("handoff", ""), c.get("handoff_if", "")] for c in chunks])).encode()).hexdigest()
 
 
 def build(embed_model=None, log=print):

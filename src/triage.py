@@ -42,7 +42,7 @@ this: [KB-004]. Every reply must cite at least one article.
 If the articles do not answer the question, do not guess: say a teammate will follow up.
 Keep it under 150 words, warm and clear, with numbered steps when there are steps.
 Do not promise refunds, credits, or timelines that are not in the articles.
-{handoff_rules}
+
 HELP ARTICLES:
 {context}
 
@@ -51,14 +51,6 @@ Subject: {subject}
 {body}
 
 Write only the reply, starting with a greeting."""
-
-HANDOFF_RULES = """
-Some articles name cases that a person must handle:
-{rules}
-Only if the ticket clearly and specifically matches one of these cases, add one final line after the reply:
-HANDOFF: [KB-xxx]
-Otherwise do not add that line. Most tickets do not match.
-"""
 
 HANDOFF_PROMPT = """Write a short internal handoff note for the human agent taking over this ticket.
 Use ONLY facts stated in the ticket. If something is not mentioned, write "not mentioned".
@@ -103,25 +95,24 @@ def classify(subject, body):
 
 
 def draft_reply(subject, body, hits):
-    """Return (reply_text, handoff_reason_or_empty).
-
-    The model may only request a handoff by naming an article that has a 'handoff:' rule and that was
-    retrieved for this ticket. Anything else is ignored: in testing, a small model added a made-up
-    HANDOFF line to almost every draft when it was allowed to give free-text reasons.
-    """
     context = "\n\n".join(f"[{h['article_id']}] {h['title']}\n{h['text']}" for h in hits)
-    rules = {h["article_id"]: h["handoff"] for h in hits if h.get("handoff")}
-    rules_text = HANDOFF_RULES.format(rules="\n".join(f"- [{k}] {v}" for k, v in rules.items())) if rules else ""
-    text = _ask(DRAFT_PROMPT.format(context=context, subject=subject, body=body, handoff_rules=rules_text))
-    handoff = ""
-    m = re.search(r"^\W*HANDOFF\W*:?(.*)$", text, flags=re.M | re.I)
-    if m:
-        text = text[: m.start()].rstrip()
-        named = {f"KB-{int(n):03d}" for n in re.findall(r"KB[\s-]?(\d{1,3})", m.group(1), flags=re.I)}
-        valid = [k for k in sorted(named) if k in rules]
-        if valid:
-            handoff = f"{valid[0]}: {rules[valid[0]]}"
-    return text, handoff
+    text = _ask(DRAFT_PROMPT.format(context=context, subject=subject, body=body))
+    return re.sub(r"(?im)^\W*HANDOFF\W*:.*$", "", text).strip()  # drop any stray handoff line
+
+
+def article_handoffs(text, hits):
+    """Person-required cases declared by the retrieved articles that this ticket matches.
+
+    Decided by code, not the model: in real runs an 8B model either flagged a handoff on almost
+    every ticket (free-text reasons) or picked the wrong article (rule names). Each article states
+    its own trigger as a regex on the ticket text, so the rule is visible and testable.
+    """
+    found = []
+    for h in hits:
+        if h.get("handoff_if") and h["article_id"] not in [f[0] for f in found]:
+            if re.search(h["handoff_if"], text.lower()):
+                found.append((h["article_id"], h["handoff"]))
+    return found
 
 
 def check_citations(reply, hits):
@@ -136,7 +127,7 @@ HUMAN_CUES = ("person", "human", "manager", "supervisor", "someone", "real agent
               "chargeback", "complaint", "bbb", "lawyer", "legal", "sue", "attorney")
 
 
-def decide_escalation(text, triage, hits, min_score, cited, invalid, handoff):
+def decide_escalation(text, triage, hits, min_score, cited, invalid, handoffs):
     """Plain rules you can explain in an interview. Every reason is recorded."""
     reasons = []
     low = text.lower()
@@ -160,8 +151,8 @@ def decide_escalation(text, triage, hits, min_score, cited, invalid, handoff):
     top = hits[0]["score"] if hits else 0
     if not hits or top < min_score:
         reasons.append(f"no strong help-article match (top score {top:.2f} < {min_score})")
-    if handoff:
-        reasons.append(f"help article requires a person: {handoff}")
+    for article_id, rule in handoffs:
+        reasons.append(f"help article requires a person: {article_id} ({rule})")
     if not cited:
         reasons.append("draft has no citations")
     if invalid:
@@ -182,11 +173,11 @@ def triage_ticket(ticket, kb, on_step=None):
     step("retrieve")
     hits = kb.search(f"{subject}\n{body}")
     step("draft")
-    reply, handoff_reason = draft_reply(subject, body, hits)
+    reply = draft_reply(subject, body, hits)
     cited, invalid = check_citations(reply, hits)
     step("decide")
-    reasons = decide_escalation(f"{subject} {body}", triage, hits, kb.min_score(), cited, invalid,
-                                handoff_reason)
+    text = f"{subject} {body}"
+    reasons = decide_escalation(text, triage, hits, kb.min_score(), cited, invalid, article_handoffs(text, hits))
     note = ""
     if reasons:
         step("handoff")

@@ -69,11 +69,14 @@ MIN_CONFIDENCE = float(os.getenv("MIN_CONFIDENCE", "0.7"))        # classifier s
 MIN_RETRIEVAL_SCORE = float(os.getenv("MIN_RETRIEVAL_SCORE", "0.6"))  # cosine similarity (embeddings)
 MIN_KEYWORD_SCORE = float(os.getenv("MIN_KEYWORD_SCORE", "0.4"))   # keyword match strength (no embeddings)
 
-ALWAYS_ESCALATE_CATEGORIES = {"fraud_security"}
+# fraud: never AI-only. feature requests: no article can answer them, and product should see them.
+ALWAYS_ESCALATE_CATEGORIES = {"fraud_security", "feature_request"}
 # Safety net that doesn't depend on the model: any of these phrases sends the ticket to a human.
 RISK_KEYWORDS = ["stolen", "hacked", "unauthorized", "didn't make", "did not make", "chargeback",
                  "lawyer", "legal", "police", "identity", "lost my phone", "charged twice",
-                 "double charged", "manager", "bbb"]
+                 "double charged", "manager", "bbb",
+                 # data loss
+                 "all my notebooks", "everything is gone", "notes are gone", "notes disappeared"]
 
 CATEGORIES = ["billing", "technical", "account_access", "fraud_security", "feature_request", "other"]
 URGENCIES = {  # urgency -> first-response SLA

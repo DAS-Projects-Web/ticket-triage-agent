@@ -73,4 +73,32 @@ Fixes:
 - The draft prompt shows the exact citation format and requires at least one citation; the citation
   check also accepts `(KB-4)` or a bare `KB-004`.
 
+**Run 2: same model, after those fixes.**
+
+| | Embeddings (hybrid) | Keyword only |
+|---|---|---|
+| Category accuracy | 92% | 92% |
+| Urgency (exact / within one level) | 70% / 95% | 70% / 95% |
+| Escalation recall | 12/16 (75%) | 12/16 (75%) |
+| Escalation precision | 71% | 63% |
+| Auto-handled | 58% | 52% |
+| Drafts with citations | 34/40 | 35/40 |
+
+Precision and auto-handling recovered, but recall, the safety number, dropped to 75%. Misses:
+- **Feature requests (T-005, T-015, T-035).** No rule covered them: with embeddings the "no strong
+  match" gate didn't fire, and the model cited a loosely related article.
+- **T-017, "all my notebooks are empty".** The model rated it P2 instead of P1 and no keyword matched.
+- **T-039, refund after 2 months.** The model didn't name the refund rule. It also named rules
+  wrongly elsewhere: T-001 and T-027 cited the refund rule, T-019 (invoice details) the fraud rule.
+
+Fixes:
+- **Handoff rules are now decided by code, not the model.** Each article with a person-required case
+  states it as a `handoff_if:` pattern on the ticket text (e.g. a refund plus an amount over $100 or a
+  date more than 14 days back). Asking the model to flag handoffs failed both ways in two runs.
+- **Feature requests always go to a person**, matching the label rules.
+- **Data-loss phrases** ("all my notebooks", "everything is gone") were added to the risk words.
+
+Caveat: these rules were written after seeing these 40 tickets, so the next run measures the fix,
+not generalization. New tickets are the honest test.
+
 <!-- RESULTS-LOG: later runs are added here -->
