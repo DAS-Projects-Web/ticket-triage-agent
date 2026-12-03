@@ -4,7 +4,11 @@
 
 It runs entirely on your own computer with a local model in [LM Studio](https://lmstudio.ai). No API keys, no cloud, and no customer data leaves the machine.
 
-<!-- SCREENSHOTS: added after the real LM Studio run -->
+![Triaging one ticket: labels, cited draft reply and the reasons it goes to a person](docs/screenshots/01-single-ticket-T-007.png)
+
+| Working the whole queue | Scorecard against the hand labels |
+|---|---|
+| ![Queue view](docs/screenshots/02-queue.png) | ![Scorecard](docs/screenshots/03-scorecard.png) |
 
 ## What it shows
 
@@ -19,8 +23,24 @@ It runs entirely on your own computer with a local model in [LM Studio](https://
 
 ## Results on 40 hand-labeled tickets (fictional company)
 
-<!-- RESULTS: filled in from the real LM Studio run -->
-_Results from a real run with a local model are being added._
+Real run on a laptop (Intel i5, 4 GB NVIDIA GPU) with Llama 3.1 8B in LM Studio, plus the nomic
+embedding model for search. Full numbers: [`docs/results/summary.json`](docs/results/summary.json).
+
+| | Search with embeddings | Keyword search only |
+|---|---|---|
+| **Tickets that needed a person and got one** | **16 of 16** | **16 of 16** |
+| Escalations that were really needed (precision) | 94% | 80% |
+| Handled without a person | 58% | 50% |
+| Category correct | 92% | 92% |
+| Urgency exact / within one level | 70% / 95% | 70% / 95% |
+| Drafts with valid citations | 37 of 40 | 37 of 40 |
+| Right help article ranked first | 90% | 81% |
+| Time per ticket | about 22 s | about 21 s |
+
+Missing a ticket that needs a person is the costly mistake, so recall is the number that matters
+most. It took three real runs to get there; [`TUNING.md`](TUNING.md) logs what broke each time and
+how it was fixed (for example, the 8B model asked for a handoff on every ticket until that decision
+moved from the model into code).
 
 Measured without any model (search only): keyword search puts the right help article in the **top 3 for 31 of 31** tickets that have one, and at **#1 for 25 of 31**.
 
