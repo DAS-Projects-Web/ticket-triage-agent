@@ -12,6 +12,7 @@ import threading
 import time
 import traceback
 import webbrowser
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
@@ -22,6 +23,16 @@ from evaluate import load_jsonl, score
 from llm import LLMError
 from run_batch import run
 from triage import triage_ticket
+
+
+def short_path(p):
+    """Show a folder with the home directory as ~, so screenshots don't reveal the username."""
+    p = Path(p)
+    try:
+        return str(Path("~") / p.relative_to(Path.home()))
+    except ValueError:
+        return str(p)
+
 
 UI_FILE = config.RESOURCE_DIR / "src" / "ui.html"
 
@@ -126,7 +137,7 @@ def state(scan_url=None):
         "tickets": load_jsonl(config.SAMPLE_TICKETS),
         "categories": config.CATEGORIES, "slas": config.URGENCIES,
         "report": (config.RESULTS_DIR / "report.html").exists(),
-        "data_dir": str(config.DATA_DIR),
+        "data_dir": short_path(config.DATA_DIR),
     }
 
 

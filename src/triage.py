@@ -42,6 +42,7 @@ this: [KB-004]. Every reply must cite at least one article.
 If the articles do not answer the question, do not guess: say a teammate will follow up.
 Keep it under 150 words, warm and clear, with numbered steps when there are steps.
 Do not promise refunds, credits, or timelines that are not in the articles.
+Only give steps, menu names, or button names that appear in the articles, worded the same way. Never invent a menu path.
 
 HELP ARTICLES:
 {context}

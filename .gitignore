@@ -2,9 +2,9 @@
 .env
 __pycache__/
 .pytest_cache/
-results/scratch*/
+/results/scratch*/
 build/
 dist/
 *.spec
 data/index.json
-results/
+/results/
