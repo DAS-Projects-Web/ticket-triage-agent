@@ -1,0 +1,91 @@
+{
+  "n": 40,
+  "category_accuracy": 92,
+  "category_ok": 37,
+  "urgency_accuracy": 70,
+  "urgency_ok": 28,
+  "urgency_within_one": 95,
+  "escalation_recall": 100,
+  "escalation_caught": 16,
+  "escalation_needed": 16,
+  "escalation_precision": 94,
+  "escalated": 17,
+  "missed_escalations": [],
+  "unneeded_escalations": [
+    "T-018"
+  ],
+  "citation_rate": 92,
+  "cited": 37,
+  "auto_handled_rate": 58,
+  "auto_handled": 23,
+  "retrieval_hit1": 90,
+  "retrieval_hit3": 100,
+  "retrieval_n": 31,
+  "avg_latency_s": 21.7,
+  "confusion": [
+    {
+      "gold": "account_access",
+      "pred": "account_access",
+      "count": 6
+    },
+    {
+      "gold": "billing",
+      "pred": "account_access",
+      "count": 1
+    },
+    {
+      "gold": "billing",
+      "pred": "billing",
+      "count": 9
+    },
+    {
+      "gold": "billing",
+      "pred": "technical",
+      "count": 1
+    },
+    {
+      "gold": "feature_request",
+      "pred": "feature_request",
+      "count": 3
+    },
+    {
+      "gold": "fraud_security",
+      "pred": "fraud_security",
+      "count": 3
+    },
+    {
+      "gold": "other",
+      "pred": "other",
+      "count": 5
+    },
+    {
+      "gold": "other",
+      "pred": "technical",
+      "count": 1
+    },
+    {
+      "gold": "technical",
+      "pred": "technical",
+      "count": 11
+    }
+  ],
+  "category_mistakes": [
+    {
+      "id": "T-008",
+      "gold": "billing",
+      "pred": "account_access"
+    },
+    {
+      "id": "T-031",
+      "gold": "other",
+      "pred": "technical"
+    },
+    {
+      "id": "T-034",
+      "gold": "billing",
+      "pred": "technical"
+    }
+  ],
+  "model": "llama-3.1-bonsaikraft-8b-instruct",
+  "search_mode": "hybrid (keywords + embeddings)"
+}

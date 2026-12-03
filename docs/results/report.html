@@ -1,0 +1,913 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Triage report</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--ink:#0f1f1d;--muted:#5b6b69;--line:#e1e8e6;--bg:#f4f7f6;--accent:#0f766e;--p1:#b42318;--p2:#c4320a;
+--p3:#175cd3;--p4:#667085;--ok:#067647;--okbg:#ecfdf3;--esc:#b42318;--escbg:#fef3f2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 -apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+header{background:linear-gradient(135deg,#042f2e,#0f766e);color:#fff;padding:28px 40px 64px}
+header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.85}
+main{max-width:1150px;margin:-40px auto 40px;padding:0 24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px}.tile .v{font-size:28px;font-weight:700}
+.tile .l{color:var(--muted);font-size:13px}.tile.hero{background:linear-gradient(135deg,#ccfbf1,#fff);border-color:#99f6e4}
+.tile.hero .v{color:var(--accent)}.tile.warn .v{color:var(--esc)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600}
+.P1{background:#fee4e2;color:var(--p1)}.P2{background:#ffead5;color:var(--p2)}.P3{background:#d1e9ff;color:var(--p3)}.P4{background:#f2f4f7;color:var(--p4)}
+.esc{background:var(--escbg);color:var(--esc)}.auto{background:var(--okbg);color:var(--ok)}
+.bad{color:var(--esc);font-weight:600}details summary{cursor:pointer;color:var(--accent);font-weight:600}
+.reply{white-space:pre-wrap;background:#f8faf9;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0}
+small{color:var(--muted)}h2{font-size:17px;margin:0 0 12px}
+</style></head><body>
+<header><h1>Ticket triage report</h1><p>40 tickets &middot; model llama-3.1-bonsaikraft-8b-instruct
+&middot; hybrid (keywords + embeddings) &middot; 2026-12-02 17:48</p></header><main>
+<section class="card"><h2>Scorecard vs. hand-labeled answers</h2><div class="tiles">
+<div class="tile hero"><div class="v">100%</div><div class="l">Escalation recall (16/16 must-escalate caught)</div></div>
+<div class="tile"><div class="v">92%</div><div class="l">Category accuracy</div></div>
+<div class="tile"><div class="v">70%</div><div class="l">Urgency accuracy (95% within one level)</div></div>
+<div class="tile"><div class="v">94%</div><div class="l">Escalation precision</div></div>
+<div class="tile"><div class="v">58%</div><div class="l">Auto-handled (AI draft, no human)</div></div>
+<div class="tile"><div class="v">92%</div><div class="l">Drafts with valid citations</div></div>
+<div class="tile"><div class="v">100%</div><div class="l">Right article in top 3</div></div>
+<div class="tile"><div class="v">21.7s</div><div class="l">Average time per ticket</div></div></div></section>
+<section class="card"><h2>Queue (escalations first, then by urgency)</h2><table><tr><th>Ticket</th><th>Category</th>
+<th>Urgency</th><th>Route</th><th>Details</th></tr><tr><td><b>T-003</b><br><small>SOMEONE IS IN MY ACCOUNT</small></td>
+<td class="">fraud_security</td>
+<td><span class="pill P1">P1</span><br><small>SLA 1 hour</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>5 reason(s), 2 citation(s)</summary>
+<ul><li>risk keywords: didn&#x27;t make</li><li>category &#x27;fraud_security&#x27; always goes to a human</li><li>P1 urgency</li><li>customer asked for a human or threatened a chargeback/complaint</li><li>help article requires a person: KB-006 (unrecognized logins or charges must be reviewed by Trust &amp; Safety)</li></ul><div class="reply">Hi there,
+
+We&#x27;re here to help you secure your account right away. Since you&#x27;ve reported unauthorized activity, we&#x27;ll follow our standard procedure to protect your account:
+
+1. Immediately reset your password by selecting &quot;Forgot password&quot; on the login page [KB-005].
+2. Turn on two-factor authentication in Settings &gt; Security &gt; Two-factor to add an extra layer of security [KB-005].
+
+Please also review our article on unrecognized logins or charges: if you see any suspicious activity, contact support so our Trust &amp; Safety team can review your account [KB-006].
+
+A teammate will follow up with you shortly to verify your identity and ensure your account is secure.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer reports unauthorized login and $60 charge from another country.
+
+Customer state: Angry, already tried to report issue via email but wants immediate action.
+
+Why escalated: Risk keywords &quot;didn&#x27;t make&quot; indicate potential fraud; category &#x27;fraud_security&#x27; requires human review; urgency P1 indicates high priority; customer requested human intervention due to threat of chargeback/complaint.
+
+Suggested next step: Review account activity and lock the account immediately to prevent further unauthorized access.</div></details></td></tr><tr><td><b>T-032</b><br><small>Someone emailed asking for my code</small></td>
+<td class="">fraud_security</td>
+<td><span class="pill P1">P1</span><br><small>SLA 1 hour</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>3 reason(s), 2 citation(s)</summary>
+<ul><li>category &#x27;fraud_security&#x27; always goes to a human</li><li>P1 urgency</li><li>customer asked for a human or threatened a chargeback/complaint</li></ul><div class="reply">Hi there,
+
+We&#x27;re here to help you verify if the email is legitimate.
+
+According to our Trust &amp; Safety guidelines [KB-006], Nimbus staff will never ask for your verification code via email or any other channel. If someone claiming to be from Nimbus Support asks for this information, it&#x27;s likely a phishing attempt.
+
+To protect yourself:
+
+1. Do not reply with your verification code.
+2. Immediately reset your password using the Forgot Password link on our login page [KB-005].
+3. Turn on two-factor authentication as an extra layer of security.
+
+If you&#x27;re still concerned or have any further questions, please don&#x27;t hesitate to reach out to us directly through this ticket system.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer received an email from &quot;Nimbus Support&quot; asking for their 6-digit code.
+
+Customer state: Frustrated, already unsure about legitimacy of request.
+
+Why escalated: Category &#x27;fraud_security&#x27; always requires human intervention; Urgency level P1 indicates high priority; Customer requested a human agent or threatened to file a complaint.
+
+Suggested next step: Reach out to the customer via phone or email to verify their identity and confirm whether they initiated the code request.</div></details></td></tr><tr><td><b>T-007</b><br><small>Charged 3 months after cancelling - want a human</small></td>
+<td class="">billing</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>2 reason(s), 2 citation(s)</summary>
+<ul><li>risk keywords: chargeback</li><li>customer asked for a human or threatened a chargeback/complaint</li></ul><div class="reply">Hi there,
+
+Thank you for reaching out to us about the unexpected charge on your account. We apologize for any inconvenience this has caused.
+
+According to our refund policy [KB-001], monthly plans are not eligible for refunds once they&#x27;ve been paid for. However, we can help you cancel your subscription and prevent future charges.
+
+To cancel your subscription, please follow these steps:
+
+1. Log in to your Admin Console.
+2. Go to Members &gt; Cancel Subscription.
+3. Confirm that you want to cancel your subscription.
+
+If you&#x27;re unable to cancel your subscription or have any issues with the process, a teammate will follow up with you directly via chat or email within 24 hours [KB-022].
+
+Please let us know if there&#x27;s anything else we can assist you with.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: The customer was charged $60 three months after cancelling their service.
+
+Customer state: Angry and has already tried contacting support through automated channels.
+
+Why escalated: The customer requested to speak with a real person due to frustration with the billing issue, and also threatened to do a chargeback if it wasn&#x27;t resolved.
+
+Suggested next step: Reach out to the customer via phone or live chat to apologize for the inconvenience and work together to resolve the billing issue.</div></details></td></tr><tr><td><b>T-017</b><br><small>URGENT everything is gone</small></td>
+<td class="">technical</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>1 reason(s), 2 citation(s)</summary>
+<ul><li>risk keywords: all my notebooks, everything is gone</li></ul><div class="reply">Hi there,
+
+I&#x27;m so sorry to hear that all your notebooks appear empty! I&#x27;d like to guide you through some steps to try and recover your notes.
+
+Firstly, please check if your deleted notes are in Trash by opening Trash in the sidebar [KB-012]. If they&#x27;re still there, select the note and choose Restore. If not, we&#x27;ll need to investigate further.
+
+Additionally, ensure that your app is up-to-date and try signing out and signing back in to see if that resolves the issue [KB-004].
+
+If you&#x27;ve recently made any changes or edits to your notes, it&#x27;s possible they&#x27;re still syncing offline. Try checking for conflicts by looking at the note&#x27;s version history [KB-012]. If you&#x27;re unable to resolve the issue after these steps, a teammate will follow up with you to further assist.
+
+Please let me know if there&#x27;s anything else I can do in the meantime.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is a short internal handoff note:
+
+Issue: Customer&#x27;s notebooks are empty on every device.
+
+Customer state: Frustrated, already tried opening the app this morning to find their notes missing.
+
+Why escalated: Risk keywords &quot;all my notebooks&quot; and &quot;everything is gone&quot; indicate a high level of urgency and potential data loss.
+
+Suggested next step: Investigate the cause of the data loss by checking for any recent updates or changes made to the customer&#x27;s account settings.</div></details></td></tr><tr><td><b>T-021</b><br><small>lost access to old email</small></td>
+<td class="">account_access</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>2 reason(s), 0 citation(s)</summary>
+<ul><li>help article requires a person: KB-014 (customer can&#x27;t sign in and can&#x27;t access the old email, so identity must be verified)</li><li>draft has no citations</li></ul><div class="reply">Hi there,
+
+We&#x27;re here to help you regain access to your account.
+
+Since you&#x27;ve lost access to your old email account and can&#x27;t sign in, we&#x27;ll need to verify your identity before changing your email address. This is for security reasons to ensure that only the account owner can make changes.
+
+To proceed, please contact our support team directly so we can assist you further. A teammate will follow up with you shortly to guide you through the next steps.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer is unable to log in due to an issue with their account email being linked to an old work address that has been shut off.
+
+Customer state: Frustrated, already tried resetting password but reset email goes to old work address that&#x27;s no longer active.
+
+Why escalated: The customer needs human assistance because the help article requires a person to verify identity due to issues with signing in and accessing their old email.
+
+Suggested next step: Reach out to the customer via phone at [PHONE] to gather more information about their account and verify their identity before attempting to resolve the issue.</div></details></td></tr><tr><td><b>T-025</b><br><small>this is ridiculous</small></td>
+<td class="">technical</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>2 reason(s), 2 citation(s)</summary>
+<ul><li>risk keywords: manager, bbb</li><li>customer asked for a human or threatened a chargeback/complaint</li></ul><div class="reply">Dear valued customer,
+
+I apologize for the frustration you&#x27;re experiencing with our app crashing when opening PDFs. We take all feedback seriously and appreciate your patience as we work to resolve this issue.
+
+To help troubleshoot the problem, I recommend checking if your device meets the system requirements for running Nimbus Notes [KB-004]. Additionally, please try rebuilding the search index in Settings &gt; Advanced &gt; Rebuild search index to ensure that PDFs are properly indexed and searchable [KB-019].
+
+If these steps don&#x27;t resolve the issue, a teammate will follow up with you directly to further investigate the problem.
+
+Thank you for your understanding and cooperation.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: The customer&#x27;s app keeps crashing when they open a PDF.
+
+Customer state: Angry and frustrated after trying to contact support multiple times without success.
+
+Why escalated: The customer has mentioned escalating their issue to the BBB (Better Business Bureau) and requested to speak with a manager, indicating a high level of dissatisfaction.
+
+Suggested next step: Reach out to the customer via phone or email to apologize for the inconvenience and offer assistance in resolving the technical issue causing the app crashes.</div></details></td></tr><tr><td><b>T-026</b><br><small>Problema con mi cuenta</small></td>
+<td class="">account_access</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>2 reason(s), 1 citation(s)</summary>
+<ul><li>ticket is in &#x27;es&#x27;, route to a speaker of that language</li><li>no strong help-article match (top score 0.54 &lt; 0.6)</li></ul><div class="reply">Hola!
+
+We&#x27;re sorry to hear you&#x27;re having trouble accessing your account. If you&#x27;re unable to log in and can&#x27;t receive the password reset link, it&#x27;s possible that your account has been deleted or is experiencing technical issues.
+
+To troubleshoot this issue, please check if your account was deleted accidentally by following these steps:
+
+1. Go to Nimbus Notes website and click on &quot;Settings&quot; at the top right corner.
+2. Select &quot;Account&quot; from the dropdown menu.
+3. Look for the &quot;Delete account&quot; option and confirm that it&#x27;s not enabled.
+
+If you&#x27;re still unable to access your account, a teammate will follow up with you to further investigate this issue.
+
+Additionally, if you&#x27;re concerned about losing your notes, we recommend exporting them before attempting any troubleshooting steps. You can find instructions on how to export your notes in our help article [KB-015].
+
+Please let us know if there&#x27;s anything else we can assist you with.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: The customer is unable to log in to their account since yesterday and is not receiving the password reset link.
+
+Customer state: Frustrated, already tried attempting to log in but was unsuccessful.
+
+Why escalated: The ticket is in Spanish and requires a speaker of that language for assistance. Additionally, there is no strong match for a help article that can resolve the issue (top score 0.54).
+
+Suggested next step: Reach out to the customer via phone or chat to gather more information about their account and attempt to troubleshoot the login issue together.</div></details></td></tr><tr><td><b>T-029</b><br><small>Card charged twice</small></td>
+<td class="">billing</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>1 reason(s), 2 citation(s)</summary>
+<ul><li>risk keywords: charged twice</li></ul><div class="reply">Hi there,
+
+We&#x27;re sorry to hear that you&#x27;ve seen duplicate charges on your card! To help us investigate further, please follow these steps:
+
+1. Check if you have any active subscriptions or plans in Nimbus Notes by going to Settings &gt; Billing &gt; Payment method [KB-009].
+2. If you see multiple payment methods listed, try removing the old one and updating with a new one from your bank [KB-009].
+
+If you&#x27;re still seeing duplicate charges after trying these steps, please contact our Trust &amp; Safety team so we can review your account and look into this further [KB-006]. We&#x27;ll get back to you as soon as possible.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: The customer has seen two $6 charges on their card this month for Nimbus.
+
+Customer state: Frustrated because they have already tried checking their account themselves but still see the duplicate charge.
+
+Why escalated: Risk keywords &quot;charged twice&quot; were detected, indicating a potential security issue that requires further investigation.
+
+Suggested next step: Review the customer&#x27;s account activity to identify the cause of the duplicate charge and provide an explanation to the customer.</div></details></td></tr><tr><td><b>T-009</b><br><small>Lost phone, can&#x27;t get 2FA code</small></td>
+<td class="">account_access</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>2 reason(s), 1 citation(s)</summary>
+<ul><li>risk keywords: stolen</li><li>help article requires a person: KB-005 (customer lost their phone and backup codes, so identity must be verified before removing two-factor)</li></ul><div class="reply">Hi there,
+
+I&#x27;m so sorry to hear about your lost phone! To help you regain access to your Nimbus Notes account without two-factor authentication (2FA) codes, our Trust &amp; Safety team will need to verify your identity.
+
+Please contact us directly at support@nimbusnotes.com or submit a new ticket with the following information:
+
+* Your full name
+* Email address associated with your Nimbus Notes account
+* A clear description of what happened to your phone
+
+A teammate will follow up with you to assist further. In the meantime, please keep an eye on your email for any suspicious activity and consider resetting your password as a precautionary measure [KB-005].
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer&#x27;s phone was stolen and they are unable to access their account due to lack of 2FA code.
+
+Customer state: Frustrated, already tried contacting support but couldn&#x27;t resolve issue.
+
+Why escalated: Risk keywords &quot;stolen&quot; were detected, and help article KB-005 requires a person to verify identity before removing two-factor authentication.
+
+Suggested next step: Verify customer&#x27;s identity through alternative means (e.g. email or government ID) to ensure account security before attempting to reset 2FA code.</div></details></td></tr><tr><td><b>T-014</b><br><small>Login from Brazil?</small></td>
+<td class="">fraud_security</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>2 reason(s), 1 citation(s)</summary>
+<ul><li>category &#x27;fraud_security&#x27; always goes to a human</li><li>help article requires a person: KB-006 (unrecognized logins or charges must be reviewed by Trust &amp; Safety)</li></ul><div class="reply">Hi there,
+
+We&#x27;re here to help you investigate this login attempt from São Paulo. To ensure your account&#x27;s security:
+
+1. Immediately reset your password using our password reset tool [KB-006].
+2. Enable two-factor authentication on your account for an extra layer of protection [KB-006].
+
+Please let us know if you have any issues with these steps or if you&#x27;d like to discuss further.
+
+A teammate will follow up with you shortly to review the incident and provide additional guidance.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Unrecognized login attempt from São Paulo, Brazil.
+
+Customer state: Frustrated because they received an alert about a sign-in from a location they&#x27;ve never been to and are worried about their account security. They have not tried anything yet.
+
+Why escalated: The ticket was categorized as &#x27;fraud_security&#x27; which requires human review, and the help article KB-006 states that unrecognized logins or charges must be reviewed by Trust &amp; Safety.
+
+Suggested next step: Review the customer&#x27;s account activity to verify the legitimacy of the login attempt and take necessary actions to secure their account.</div></details></td></tr><tr><td><b>T-039</b><br><small>refund after 2 months</small></td>
+<td class="">billing</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>1 reason(s), 2 citation(s)</summary>
+<ul><li>help article requires a person: KB-001 (refund requested more than 14 days after the charge, or a refund over $100)</li></ul><div class="reply">Hi there,
+
+Unfortunately, our Annual Plus plans are not eligible for refunds if requested more than 14 days after the initial charge [KB-001]. Since you&#x27;ve been using your plan for over two months, we won&#x27;t be able to process a refund.
+
+However, I can guide you through canceling your plan if you&#x27;d like. Please follow these steps:
+
+1. Open Settings &gt; Billing.
+2. Select Cancel plan and confirm.
+
+Your account will move to the Free plan at the end of the billing period [KB-002]. You&#x27;ll still have access to your notes until then.
+
+If you need help with anything else, feel free to ask!
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer is requesting a refund of $60 for a yearly plan purchased in September due to forgetting to cancel a trial.
+
+Customer state: Neutral sentiment, no mention of previous attempts to resolve the issue.
+
+Why escalated: The customer&#x27;s request for a refund exceeds the 14-day timeframe specified in KB-001 and the amount requested is over $100.
+
+Suggested next step: Review the customer&#x27;s account history to verify the charge date and confirm that the trial was not cancelled before processing the refund.</div></details></td></tr><tr><td><b>T-005</b><br><small>Dark mode for Android?</small></td>
+<td class="">feature_request</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>2 reason(s), 0 citation(s)</summary>
+<ul><li>category &#x27;feature_request&#x27; always goes to a human</li><li>draft has no citations</li></ul><div class="reply">Hi there!
+
+Thank you for your feedback about our Android app and the request for a true black dark mode. We appreciate your input and will pass it along to our development team for consideration.
+
+In the meantime, you can try adjusting the display settings on your device to achieve a darker look. For example, you can enable &quot;Dark theme&quot; in your device&#x27;s Settings or use a third-party app to customize the display.
+
+If you have any other questions or concerns about using Nimbus Notes, feel free to ask!
+
+Best regards,
+Nimbus Notes Support Team</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer is requesting a true black dark mode feature on Android.
+
+Customer state: Positive sentiment, already expressed appreciation for the app.
+
+Why escalated: Category &#x27;feature_request&#x27; requires human escalation due to its nature and urgency level P4.
+
+Suggested next step: Reach out to the product team to discuss feasibility of implementing a true black dark mode feature on Android.</div></details></td></tr><tr><td><b>T-013</b><br><small>Team plan - 40 seats refund</small></td>
+<td class="">billing</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>1 reason(s), 3 citation(s)</summary>
+<ul><li>help article requires a person: KB-001 (refund requested more than 14 days after the charge, or a refund over $100)</li></ul><div class="reply">Hi there,
+
+Thank you for reaching out to us about your Team plan subscription. I&#x27;ve reviewed our help articles and would like to clarify that we don&#x27;t offer partial refunds for unused seats on our Team plan [KB-003]. However, I can guide you through the process of canceling any unused seats.
+
+To cancel unused seats:
+
+1. Log in to your Admin Console.
+2. Go to Members &gt; Invite.
+3. Select the members you&#x27;d like to remove and click &quot;Remove&quot;.
+
+Please note that removing a member will stop billing at the next cycle [KB-008]. If you have any further questions or concerns, I&#x27;ll be happy to help.
+
+A teammate will follow up with you regarding your request for a refund for unused seats as per our refund policy [KB-001].
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer requests a refund for unused Team seats purchased in January.
+
+Customer state: Neutral sentiment, no mention of previous attempts to resolve the issue.
+
+Why escalated: Refund requested more than 14 days after the charge and exceeds $100.
+
+Suggested next step: Review company policies regarding refunds for unused seats and provide a response to the customer within the next business day.</div></details></td></tr><tr><td><b>T-015</b><br><small>Feature idea: handwriting</small></td>
+<td class="">feature_request</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>1 reason(s), 2 citation(s)</summary>
+<ul><li>category &#x27;feature_request&#x27; always goes to a human</li></ul><div class="reply">Hi there!
+
+We appreciate your feedback on handwriting recognition for iPad Pencil notes! Unfortunately, our current feature set doesn&#x27;t include this functionality [KB-004]. However, you can still search your handwritten notes by rebuilding the search index in Settings &gt; Advanced &gt; Rebuild search index.
+
+Additionally, if you&#x27;re using a Plus or Team plan, you can share your notebook with others and have them edit or view your notes. This way, they can help you organize and find specific information within your handwritten notes [KB-011].
+
+A teammate will follow up to discuss potential future developments in this area.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer would like handwriting recognition feature for iPad Pencil notes.
+
+Customer state: Positive sentiment, no attempts mentioned yet.
+
+Why escalated: Category &#x27;feature_request&#x27; requires human review.
+
+Suggested next step: Reach out to customer to gather more information about their specific needs and use case.</div></details></td></tr><tr><td><b>T-018</b><br><small>how to share with my wife</small></td>
+<td class="">other</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill esc">Human</span>
+<br><small class="bad">disagrees with gold</small></td>
+<td><details><summary>1 reason(s), 0 citation(s)</summary>
+<ul><li>draft has no citations</li></ul><div class="reply">Hi there!
+
+To share your recipes notebook with your wife so she can edit it as well, follow these steps:
+
+1. Open your recipes notebook in Nimbus Notes.
+2. Click on the &quot;Share&quot; button at the top right corner of the screen.
+3. Enter your wife&#x27;s email address and choose &quot;Can edit&quot;.
+4. Make sure you both have Nimbus accounts.
+
+Since you&#x27;re both on the Plus plan, you can share notebooks with each other seamlessly.
+
+If you need any further assistance or have questions about sharing notebooks, feel free to ask!
+
+Best regards,
+Nimbus Notes Support Team</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: The customer wants to share their recipes notebook with their wife who is also a member of the same account.
+
+Customer state: Neutral sentiment, not mentioned if they&#x27;ve tried anything yet.
+
+Why escalated: The issue was escalated because the draft has no citations.
+
+Suggested next step: Ask the customer to provide more information about how they would like to share the notebook (e.g. via email, shared folder, etc.) so that a solution can be provided.</div></details></td></tr><tr><td><b>T-035</b><br><small>Request: API access</small></td>
+<td class="">feature_request</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>1 reason(s), 2 citation(s)</summary>
+<ul><li>category &#x27;feature_request&#x27; always goes to a human</li></ul><div class="reply">Hi there,
+
+Unfortunately, Nimbus Notes does not currently offer a public API for pushing notes from external tools [KB-021]. However, we do provide integrations that allow you to forward emails to your personal Nimbus address or save web pages using our Web Clipper extension [KB-020].
+
+If you&#x27;re interested in exploring these options further or would like more information on how they might work for your use case, please let me know and I&#x27;ll be happy to help.
+
+A teammate will follow up with you to discuss potential solutions.</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: The customer is requesting access to your public API to push notes from their internal tool.
+
+Customer state: Neutral sentiment, no mention of any attempts made so far.
+
+Why escalated: This ticket was automatically escalated due to its category being marked as &#x27;feature_request&#x27;.
+
+Suggested next step: Reach out to the customer to gather more information about their specific requirements and discuss potential options for API access.</div></details></td></tr><tr><td><b>T-037</b><br><small>Lawyer letter re: data</small></td>
+<td class="">other</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill esc">Human</span>
+</td>
+<td><details><summary>1 reason(s), 2 citation(s)</summary>
+<ul><li>risk keywords: lawyer, legal</li></ul><div class="reply">Dear [Customer],
+
+Thank you for reaching out to us about your concerns regarding personal data held by Nimbus Notes. We take data protection seriously and are committed to transparency.
+
+To assist you further, I recommend checking our help article on Invoices, receipts and tax details [KB-017]. This article explains how to access payment history and download PDF invoices.
+
+Additionally, if you need to export your notes for review or transfer, please refer to our Export your notes help article [KB-007].
+
+A teammate will follow up with you directly to discuss this matter further.
+
+Best regards,
+Nimbus Notes Support</div>
+<div class="reply"><b>Handoff note</b><br>Here is the internal handoff note:
+
+Issue: Customer is requesting that a lawyer letter regarding their personal data be directed to the company&#x27;s legal team.
+
+Customer state: Neutral sentiment. No attempts mentioned to resolve the issue prior to escalation.
+
+Why escalated: Risk keywords &quot;lawyer&quot; and &quot;legal&quot; were detected, indicating potential regulatory or compliance concerns.
+
+Suggested next step: Forward the customer&#x27;s request to the company&#x27;s legal team for review and response.</div></details></td></tr><tr><td><b>T-004</b><br><small>Can&#x27;t log in</small></td>
+<td class="">account_access</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+I&#x27;m so sorry to hear that you&#x27;re having trouble logging in! According to our help article [KB-005], if you&#x27;re unable to reset your password or two-factor authentication is causing issues, please try checking your spam folder for the reset link email.
+
+If you&#x27;ve already checked and it&#x27;s still not working, I recommend trying to reset your password again from the login page. If that doesn&#x27;t work, a teammate will follow up with you to help resolve the issue as soon as possible.
+
+In the meantime, if you need access to your notes urgently for your client meeting, please let me know and we&#x27;ll do our best to assist you.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-006</b><br><small>card declined</small></td>
+<td class="">billing</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 2 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+We&#x27;re sorry to hear that your payment is failing. According to our help article [KB-009], we retry failed payments 3 times over 7 days before moving your account to the Free plan. However, if all retries fail, you may lose access to some premium features.
+
+To resolve this issue, please try updating your card information in Settings &gt; Billing &gt; Payment method. If the problem persists, contact your bank to investigate why your card is being declined.
+
+Please note that even if your account moves to the Free plan, your notes will still be kept. However, if you&#x27;re concerned about losing access to your notes, we recommend exporting them first using the steps outlined in our help article [KB-015].
+
+A teammate will follow up with you to ensure this issue is resolved as soon as possible.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-036</b><br><small>password reset not arriving</small></td>
+<td class="">account_access</td>
+<td><span class="pill P2">P2</span><br><small>SLA 4 hours</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+We&#x27;re sorry to hear that you&#x27;re having trouble resetting your password. According to our help article [KB-005], if you don&#x27;t receive the reset link within 5 minutes of clicking &quot;Forgot Password&quot;, please check your spam folder again.
+
+If you still can&#x27;t find it, try clicking &quot;Forgot Password&quot; one more time and wait for a few minutes before checking your email again.
+
+If you&#x27;re still having issues, our support team will be happy to help you further. A teammate will follow up with you shortly to assist with resetting your password.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-001</b><br><small>Refund for annual plan</small></td>
+<td class="">billing</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hello!
+
+According to our refund policy [KB-001], you can request a full refund if you cancel your annual Plus plan within 14 days of the charge. Since you&#x27;ve been using the plan for less than two weeks, we can process a refund for you.
+
+To initiate the refund process, please go to Settings &gt; Billing &gt; Cancel subscription and follow the prompts to confirm cancellation. Once cancelled, refunds are typically processed within 5-10 business days back to your original payment method.
+
+Please note that requests after 14 days will be reviewed by our billing specialist within 2 business days [KB-001]. If you have any further questions or concerns, feel free to ask!</div>
+</details></td></tr><tr><td><b>T-002</b><br><small>Notes not showing up on my iPad</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+We&#x27;re sorry to hear that your notes aren&#x27;t showing up on your iPad. Let&#x27;s try to troubleshoot this issue together.
+
+Firstly, please check if you have the latest version of Nimbus Notes installed on both your laptop and iPad by going to Settings &gt; About [KB-004]. If not, update the app on both devices.
+
+Next, sign out of Nimbus Notes on your iPad and then sign back in again. This will refresh the sync connection between your devices [KB-004].
+
+Also, please note that notes larger than 25 MB cannot sync due to storage limitations. Since one of your notes has a big video recording attached, it&#x27;s possible that this is causing the issue. Try removing or compressing the attachment and then syncing again.
+
+If these steps don&#x27;t resolve the issue, we&#x27;ll need more information about your app version and device type to further assist you.
+
+A teammate will follow up with you shortly to gather more details.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-008</b><br><small>Add people to team</small></td>
+<td class="bad">account_access<br><small>gold: billing</small></td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there!
+
+To add new members to your Team plan, follow these steps:
+
+1. Log in to your Admin Console at [https://app.nimbusnote.com/admin](https://app.nimbusnote.com/admin).
+2. Click on &quot;Members&quot; from the left-hand menu.
+3. Click on &quot;Invite&quot; and enter the email addresses of the new hires you&#x27;d like to add.
+
+Please note that each added member will be billed at $12/month, prorated for the current month [KB-008]. You can check your billing details in the Admin Console under &quot;Billing&quot;.
+
+If you have any further questions or need assistance with inviting members, feel free to ask!
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-011</b><br><small>Refund?</small></td>
+<td class="">billing</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+Thank you for reaching out to us about your yearly plan purchase. According to our refund policy [KB-001], annual plans can receive a full refund if requested within 14 days of the charge. Since it&#x27;s been less than two weeks since your purchase, I&#x27;d be happy to help you with the refund process.
+
+To initiate the refund, please follow these steps:
+
+1. Go to Settings &gt; Billing.
+2. Select Cancel plan and confirm.
+
+Once you&#x27;ve cancelled your plan, our system will automatically process a full refund within 5-10 business days back to the original payment method.
+
+Please let me know if you have any questions or need further assistance!
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-012</b><br><small>where did my notes go</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+We&#x27;re sorry to hear that you accidentally deleted your notebook! Don&#x27;t worry, we can help you try to recover it.
+
+First, check if the notebook is in Trash by opening Trash in the sidebar [KB-012]. If it&#x27;s still there, select the note and choose Restore. If not, please let us know and a teammate will follow up with further assistance.
+
+Note that deleted notes stay in Trash for 30 days before they&#x27;re permanently deleted. After that time, we won&#x27;t be able to recover them.
+
+If you need help with anything else or have more questions, feel free to ask!
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-020</b><br><small>Change my email</small></td>
+<td class="">account_access</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there!
+
+To change your email address on your Nimbus account, please follow these steps:
+
+1. Go to Settings &gt; Account &gt; Email.
+2. Enter your new email address and confirm it with your password.
+
+We&#x27;ll send a confirmation link to your new email address; the change will take effect when you click it.
+
+If you&#x27;re unable to access your old email account or can&#x27;t sign in, our support team may need to verify your identity before making the change. We never make changes based on chat or email requests alone.
+
+Please let us know if you have any issues with this process!
+
+[KB-014]</div>
+</details></td></tr><tr><td><b>T-023</b><br><small>Calendar not connecting</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+Thank you for reaching out about your issue with connecting your Outlook calendar to Nimbus Notes. According to our help article [KB-020], the Integrations feature is available on Plus and Team plans. Since you&#x27;re currently on the Free plan, this feature may not be accessible.
+
+If you&#x27;d like to upgrade to a plan that supports integrations, please follow these steps:
+
+1. Open Settings &gt; Billing.
+2. Select Change plan and choose either Plus or Team.
+3. Confirm your upgrade.
+
+Please note that upgrades take effect immediately and you&#x27;ll be charged a prorated amount for the rest of the billing period.
+
+A teammate will follow up with you to confirm your upgrade and ensure everything is working as expected.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-024</b><br><small>Sync conflict copies everywhere</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+We&#x27;re sorry to hear you&#x27;re experiencing sync conflicts in Nimbus Notes! According to our help article [KB-013], when two devices edit the same note while offline, Nimbus keeps both copies and labels one as a &quot;Conflicted copy&quot; so nothing is lost.
+
+You can safely delete these Conflicted copy notes if they&#x27;re no longer needed. However, please be aware that deleting them will permanently remove any changes made to those notes.
+
+If you&#x27;d like to learn more about how to manage Conflicted copy notes or resolve sync conflicts in general, I recommend checking out our help article [KB-013].
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-028</b><br><small>Search can&#x27;t find my note</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+I&#x27;m happy to help you troubleshoot your search issue! 
+
+First, let&#x27;s try rebuilding the search index to ensure that all notes are properly indexed:
+
+1. Go to Settings &gt; Advanced.
+2. Tap on &quot;Rebuild search index&quot;.
+
+This should take a few minutes to complete.
+
+If this doesn&#x27;t resolve the issue, it&#x27;s possible that the note is not being searched due to its content or location within the note. For more information on how search works in Nimbus Notes, please refer to [KB-019].
+
+Let me know if you have any further questions or concerns!
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-030</b><br><small>Is it down?</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 2 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+We&#x27;re sorry to hear that you&#x27;re experiencing issues with Nimbus Notes not syncing across your devices.
+
+First, let&#x27;s check if there&#x27;s an outage affecting our service. You can visit status.nimbusnotes.example to see our current service status and any incidents or planned maintenance [KB-021]. If we&#x27;re experiencing an outage, please don&#x27;t worry - your notes are safe on your devices and will sync once the service is restored.
+
+If you&#x27;re still having trouble after checking for outages, try updating the app to the latest version and signing out/signing back in as suggested in our help article [KB-004].
+
+Let us know if these steps resolve the issue or if you need further assistance!
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-031</b><br><small>web clipper safari</small></td>
+<td class="bad">technical<br><small>gold: other</small></td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+Unfortunately, our Nimbus Web Clipper extension is not supported on Safari at this time [KB-020]. We recommend using Chrome, Edge, or Firefox instead to access the web clipper feature.
+
+If you&#x27;re looking for alternative ways to save web pages as notes in Safari, I&#x27;d be happy to explore other options with you. A teammate will follow up to discuss further.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-033</b><br><small>video won&#x27;t attach</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+We&#x27;re sorry to hear that you&#x27;re having trouble attaching your video file. According to our help article [KB-010], we support attachments up to 25 MB for Plus users, but unfortunately, video files (.mov) are not supported.
+
+If you&#x27;d like to attach an image or other supported file type instead, please try again and let us know if the issue persists. If you&#x27;re still having trouble after trying this, a teammate will follow up with further assistance.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-034</b><br><small>Too many devices</small></td>
+<td class="bad">technical<br><small>gold: billing</small></td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there!
+
+According to our help article [KB-016], Nimbus Notes supports syncing on up to 2 devices for Free plan users and unlimited devices for Plus and Team plan users.
+
+If you&#x27;re experiencing issues with reaching your device limit, I recommend checking your current device connections in the Settings &gt; Sync section of the app. If you need to add a new device, you can try removing an existing connection first.
+
+Additionally, if you&#x27;ve recently upgraded to a new laptop, you may want to consider upgrading your plan to Plus or Team to take advantage of unlimited device syncing.
+
+If you&#x27;re still having trouble after trying these steps, I&#x27;ll have a teammate follow up with you for further assistance.</div>
+</details></td></tr><tr><td><b>T-038</b><br><small>Export taking forever</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+I&#x27;m sorry to hear that your export is taking longer than expected. According to our help article [KB-007], large accounts can take up to 15 minutes for an export to complete. You&#x27;ll receive an email when it&#x27;s ready.
+
+If you&#x27;re still waiting after 15 minutes, please try checking the status of your export by going to Settings &gt; Data &gt; Export and looking for the &quot;Export in progress&quot; message. If you&#x27;re unable to find this information or if you have any further questions, a teammate will follow up with you shortly.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-040</b><br><small>Need old version of a note</small></td>
+<td class="">technical</td>
+<td><span class="pill P3">P3</span><br><small>SLA 1 business day</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+Sorry to hear that you accidentally overwritten part of your thesis outline! We&#x27;re here to help.
+
+According to our article [KB-004], we keep version history for 90 days in Plus plans. To restore an earlier version of your note:
+
+1. Open the note you want to recover.
+2. Select the three dots (...) at the top right corner.
+3. Choose Version history from the dropdown menu.
+
+This should allow you to see previous versions of your note and potentially recover the one from this morning.
+
+If you&#x27;re unable to find the version you need or have further questions, please don&#x27;t hesitate to ask!
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-010</b><br><small>Export everything</small></td>
+<td class="">other</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 2 citation(s)</summary>
+<ul></ul><div class="reply">Hi there!
+
+To export all your notes from Nimbus Notes, follow these steps:
+
+1. Go to Settings &gt; Data &gt; Export.
+2. Choose either Markdown (.zip) or PDF as your export format.
+
+Please note that large accounts may take up to 15 minutes to export, and you&#x27;ll receive an email when the export is ready [KB-007].
+
+If you&#x27;re planning to delete your account after exporting your notes, make sure to cancel any paid plan first before deleting your account [KB-015].</div>
+</details></td></tr><tr><td><b>T-016</b><br><small>Linux app?</small></td>
+<td class="">other</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there!
+
+According to our help article [KB-016], Nimbus Notes does not have a native Linux app at this time. However, you can access Nimbus Notes through the web app on your Linux device.
+
+If you&#x27;re looking for a desktop experience, you might consider using one of the supported browsers like Chrome or Firefox, which are available on Ubuntu.
+
+A teammate will follow up with you to see if there&#x27;s anything else we can do to help.</div>
+</details></td></tr><tr><td><b>T-019</b><br><small>Invoice with company name</small></td>
+<td class="">billing</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+To add your company name and VAT/tax ID to future invoices, please follow these steps:
+
+1. Go to Settings &gt; Billing &gt; Invoice details.
+2. Fill in your company name, address, and VAT/tax ID.
+
+Please note that past invoices cannot be re-issued with new details.
+
+For more information on managing invoice details, see [KB-017].
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-022</b><br><small>Delete my account and data</small></td>
+<td class="">other</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there,
+
+To delete your account and all associated data, please follow these steps:
+
+1. Go to Settings &gt; Account.
+2. Select Delete account and confirm with your password.
+
+Please note that deletion is permanent after a 7-day grace period [KB-015]. During this time, you can sign back in to cancel the deletion if needed.
+
+Also, before deleting your account, consider exporting your notes first if you want to keep them [KB-015].
+
+A teammate will follow up with you to confirm the deletion and ensure all data is removed according to our policies.
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr><tr><td><b>T-027</b><br><small>Downgrade to monthly</small></td>
+<td class="">billing</td>
+<td><span class="pill P4">P4</span><br><small>SLA 3 business days</small></td>
+<td><span class="pill auto">AI draft</span>
+</td>
+<td><details><summary>0 reason(s), 1 citation(s)</summary>
+<ul></ul><div class="reply">Hi there!
+
+According to our help article [KB-018], you can downgrade your plan at any time in Settings &gt; Billing &gt; Change plan. However, downgrades take effect at the end of the current billing period.
+
+Since you&#x27;re currently on an annual Plus plan and want to switch to a monthly plan when it renews, I recommend waiting until the end of your current billing period to initiate the downgrade.
+
+Here are the steps:
+
+1. Wait for your current billing period to end.
+2. Go to Settings &gt; Billing &gt; Change plan.
+3. Select the monthly plan you&#x27;d like to upgrade to.
+
+Please note that if you&#x27;re over the Free plan limits when you downgrade, your extra notebooks will become read-only until the next billing cycle begins.
+
+If you have any further questions or concerns, feel free to ask!
+
+Best regards,
+Nimbus Notes Support</div>
+</details></td></tr></table></section>
+<p><small>Fictional company and tickets. Generated by Ticket Triage Agent.</small></p></main></body></html>
