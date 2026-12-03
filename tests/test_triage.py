@@ -169,3 +169,16 @@ def test_article_handoff_rules_match_the_labeled_cases():
     assert hits["KB-014"] == ["T-021"] and "T-020" not in hits["KB-014"]   # lost access vs. a normal change
     for ids in hits.values():
         assert all(next(t for t in TICKETS if t["id"] == i)["gold_escalate"] for i in ids)
+
+
+def test_invented_menu_steps_are_caught():
+    import kb as kb_mod
+    from triage import unsupported_steps
+    arts = {a["id"]: a for a in kb_mod.load_articles()}
+    hits = [{"text": arts[i]["body"]} for i in ("KB-001", "KB-022", "KB-008")]
+    # From a real run on T-007: the cancel article was not retrieved and the model made up a path.
+    made_up = "1. Log in to your Admin Console. 2. Go to Members > Cancel Subscription. [KB-001]"
+    assert unsupported_steps(made_up, hits) == ["Members > Cancel"]
+    real = [{"text": arts["KB-002"]["body"]}]
+    assert unsupported_steps("Open Settings > Billing, then select Cancel plan. [KB-002]", real) == []
+    assert unsupported_steps("Open Settings > Billing > Cancel plan. [KB-002]", real) == []

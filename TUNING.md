@@ -101,4 +101,30 @@ Fixes:
 Caveat: these rules were written after seeing these 40 tickets, so the next run measures the fix,
 not generalization. New tickets are the honest test.
 
+**Run 3: same model, after the run 2 fixes.**
+
+| | Embeddings (hybrid) | Keyword only |
+|---|---|---|
+| Category accuracy | 92% | 92% |
+| Urgency (exact / within one level) | 70% / 95% | 70% / 95% |
+| Escalation recall | **16/16 (100%)** | **16/16 (100%)** |
+| Escalation precision | 94% | 80% |
+| Auto-handled | 58% | 50% |
+| Drafts with citations | 37/40 | 37/40 |
+| Right article first / in top 3 | 90% / 100% | 81% / 100% |
+| Time per ticket | about 22 s | about 21 s |
+
+Every ticket that needed a person reached one. With embeddings only one ticket went to a person
+when it didn't need to (T-018); keyword-only search sent four (T-012, T-019, T-020, T-034), because
+weaker matches tripped the "no strong match" rule more often. The same three tickets were put in the
+wrong category in both modes (T-008, T-031, T-034).
+
+**Invented menu steps.** Reviewing the screenshots showed the T-007 draft telling the customer to go to
+"Admin Console > Members > Cancel Subscription", which no article says. The cancel article wasn't
+retrieved for that ticket, so the model filled the gap, and a "don't invent menu paths" prompt rule
+did not stop it. Now code checks every `A > B` step in a draft against the articles the model was
+given, and any step that isn't backed up sends the ticket to a person with that reason. T-007 was
+already escalated, so the scores above don't change; the check matters for tickets that would
+otherwise be auto-handled.
+
 <!-- RESULTS-LOG: later runs are added here -->

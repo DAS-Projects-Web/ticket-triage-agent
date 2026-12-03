@@ -124,11 +124,36 @@ def check_citations(reply, hits):
     return cited, [c for c in cited if c not in allowed]
 
 
+
+_MENU_STEP = re.compile(r"([A-Za-z][\w.]*)\s*(?:>|\u2192|&gt;)\s*([A-Za-z][\w.]*)")
+
+
+def unsupported_steps(reply, hits):
+    """Menu paths in the draft (like "Members > Cancel") that no given article backs up.
+
+    A real run showed an 8B model inventing plausible menu paths when the right article was not
+    retrieved, and a prompt rule alone did not stop it. Each "A > B" step must appear in an
+    article as written, or both words must at least appear in the same article.
+    """
+    texts = [h["text"].lower() for h in hits]
+    bad = []
+    for a, b in _MENU_STEP.findall(reply):
+        a_l, b_l = a.lower(), b.lower()
+        if any(re.search(rf"\b{re.escape(a_l)}\s*>\s*{re.escape(b_l)}\b", t) for t in texts):
+            continue
+        if any(re.search(rf"\b{re.escape(a_l)}\b", t) and re.search(rf"\b{re.escape(b_l)}\b", t) for t in texts):
+            continue
+        step = f"{a} > {b}"
+        if step not in bad:
+            bad.append(step)
+    return bad
+
+
 HUMAN_CUES = ("person", "human", "manager", "supervisor", "someone", "real agent", "call me", "phone call",
               "chargeback", "complaint", "bbb", "lawyer", "legal", "sue", "attorney")
 
 
-def decide_escalation(text, triage, hits, min_score, cited, invalid, handoffs):
+def decide_escalation(text, triage, hits, min_score, cited, invalid, handoffs, invented=()):
     """Plain rules you can explain in an interview. Every reason is recorded."""
     reasons = []
     low = text.lower()
@@ -158,6 +183,8 @@ def decide_escalation(text, triage, hits, min_score, cited, invalid, handoffs):
         reasons.append("draft has no citations")
     if invalid:
         reasons.append(f"draft cites articles it was not given: {', '.join(invalid)}")
+    if invented:
+        reasons.append(f"draft mentions menu steps not found in the help articles: {', '.join(invented)}")
     return reasons
 
 
@@ -176,9 +203,11 @@ def triage_ticket(ticket, kb, on_step=None):
     step("draft")
     reply = draft_reply(subject, body, hits)
     cited, invalid = check_citations(reply, hits)
+    invented = unsupported_steps(reply, hits)
     step("decide")
     text = f"{subject} {body}"
-    reasons = decide_escalation(text, triage, hits, kb.min_score(), cited, invalid, article_handoffs(text, hits))
+    reasons = decide_escalation(text, triage, hits, kb.min_score(), cited, invalid, article_handoffs(text, hits),
+                                invented)
     note = ""
     if reasons:
         step("handoff")
@@ -189,7 +218,7 @@ def triage_ticket(ticket, kb, on_step=None):
         "retrieved": [{"article_id": h["article_id"], "title": h["title"], "score": h["score"],
                        "keyword_score": h["keyword_score"], "semantic_score": h["semantic_score"]}
                       for h in hits],
-        "search_mode": kb.mode, "draft_reply": reply, "citations": cited, "invalid_citations": invalid,
+        "search_mode": kb.mode, "draft_reply": reply, "citations": cited, "invalid_citations": invalid, "invented_steps": invented,
         "escalate": bool(reasons), "escalation_reasons": reasons, "handoff_note": note,
         "model": config.CHAT_MODEL, "latency_s": round(time.time() - t0, 1),
     }
