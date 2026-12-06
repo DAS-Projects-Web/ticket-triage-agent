@@ -2,6 +2,8 @@
 
 **An AI agent that works a support queue the way a good Tier 1 lead would:** it reads each ticket, labels its category, urgency and sentiment, drafts a reply from the help center with citations, and sends anything risky to a human along with a handoff note that explains why.
 
+![Demo](docs/demo.gif)
+
 It runs entirely on your own computer with a local model in [LM Studio](https://lmstudio.ai). No API keys, no cloud, and no customer data leaves the machine.
 
 ![Triaging one ticket: labels, cited draft reply and the reasons it goes to a person](docs/screenshots/01-single-ticket-T-007.png)
